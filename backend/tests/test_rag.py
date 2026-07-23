@@ -1,0 +1,116 @@
+from pathlib import Path
+
+from app.documents import load_document
+from app.models import Chunk
+from app.rag import CourseRAG
+from app.splitter import split_pages
+
+
+def test_text_document_keeps_source_and_page(tmp_path: Path):
+    path = tmp_path / "lesson.txt"
+    path.write_text("Transformer uses self-attention.", encoding="utf-8")
+
+    pages = load_document(path)
+
+    assert pages[0].source == "lesson.txt"
+    assert pages[0].page == 1
+    assert "self-attention" in pages[0].text
+
+
+def test_pdf_document_keeps_real_page_number(tmp_path: Path):
+    import fitz
+
+    path = tmp_path / "slides.pdf"
+    document = fitz.open()
+    document.new_page().insert_text((72, 72), "Page one")
+    document.new_page().insert_text((72, 72), "Transformer uses attention")
+    document.save(path)
+    document.close()
+
+    pages = load_document(path)
+
+    assert pages[1].page == 2
+    assert "Transformer" in pages[1].text
+
+
+def test_splitter_preserves_metadata():
+    chunks = split_pages(
+        load_document(Path(__file__).parent / "fixtures" / "sample.txt"),
+        chunk_size=24,
+        overlap=6,
+    )
+
+    assert len(chunks) > 1
+    assert all(chunk.source == "sample.txt" for chunk in chunks)
+    assert all(chunk.page == 1 for chunk in chunks)
+
+
+def test_retrieval_finds_relevant_chinese_chunk():
+    rag = CourseRAG()
+    rag.index(
+        [
+            Chunk("1", "ai.txt", 1, "监督学习使用带标签的数据训练模型。"),
+            Chunk("2", "ai.txt", 2, "强化学习通过奖励信号学习策略。"),
+        ]
+    )
+
+    results = rag.search("监督学习需要什么数据？", top_k=1)
+
+    assert results[0].chunk.page == 1
+    assert results[0].score > 0
+
+
+def test_answer_contains_traceable_source():
+    rag = CourseRAG(min_score=0.05)
+    rag.index([Chunk("1", "chapter2.pdf", 18, "涌现能力是模型规模增大后突然出现的新能力。")])
+
+    answer = rag.answer("什么是涌现能力？")
+
+    assert answer.grounded is True
+    assert answer.sources[0].chunk.source == "chapter2.pdf"
+    assert answer.sources[0].chunk.page == 18
+
+
+def test_configured_generator_receives_retrieved_evidence():
+    captured = {}
+
+    def generator(question, results):
+        captured["question"] = question
+        captured["source"] = results[0].chunk.source
+        return "模型基于资料生成的回答。[资料1]"
+
+    rag = CourseRAG(min_score=0.01, generator=generator)
+    rag.index([Chunk("1", "chapter2.pdf", 18, "涌现能力会随模型规模增大而出现。")])
+
+    answer = rag.answer("什么是涌现能力？")
+
+    assert answer.text.endswith("[资料1]")
+    assert captured == {"question": "什么是涌现能力？", "source": "chapter2.pdf"}
+
+
+def test_unknown_question_refuses_to_invent():
+    rag = CourseRAG(min_score=0.2)
+    rag.index([Chunk("1", "ai.txt", 1, "机器学习是人工智能的一个分支。")])
+
+    answer = rag.answer("食堂今天几点关门？")
+
+    assert answer.grounded is False
+    assert "没有找到" in answer.text
+
+
+def test_answer_prefers_sentence_that_lists_requested_items():
+    rag = CourseRAG(min_score=0.01)
+    rag.index(
+        [
+            Chunk(
+                "1",
+                "exam.txt",
+                1,
+                "课程报告不属于期末闭卷考试题型。题型包括选择题、简答题和分析题。",
+            )
+        ]
+    )
+
+    answer = rag.answer("考试题型有哪些？")
+
+    assert "题型包括选择题、简答题和分析题" in answer.text
