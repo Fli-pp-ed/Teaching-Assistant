@@ -1,9 +1,11 @@
 from pathlib import Path
 
+import pytest
+
 from app.documents import load_document
+from app.embeddings import CharacterHashEmbedding
 from app.models import Chunk
 from app.rag import CourseRAG
-from app.splitter import split_pages
 
 
 def test_text_document_keeps_source_and_page(tmp_path: Path):
@@ -33,16 +35,15 @@ def test_pdf_document_keeps_real_page_number(tmp_path: Path):
     assert "Transformer" in pages[1].text
 
 
-def test_splitter_preserves_metadata():
-    chunks = split_pages(
-        load_document(Path(__file__).parent / "fixtures" / "sample.txt"),
-        chunk_size=24,
-        overlap=6,
-    )
+def test_embedding_is_deterministic_and_normalized():
+    embedding = CharacterHashEmbedding(dimensions=128)
 
-    assert len(chunks) > 1
-    assert all(chunk.source == "sample.txt" for chunk in chunks)
-    assert all(chunk.page == 1 for chunk in chunks)
+    first = embedding.get_text_embedding("监督学习使用带标签的数据")
+    second = embedding.get_query_embedding("监督学习使用带标签的数据")
+
+    assert first == second
+    assert len(first) == 128
+    assert sum(value * value for value in first) == pytest.approx(1.0)
 
 
 def test_retrieval_finds_relevant_chinese_chunk():
@@ -58,6 +59,18 @@ def test_retrieval_finds_relevant_chinese_chunk():
 
     assert results[0].chunk.page == 1
     assert results[0].score > 0
+
+
+def test_llamaindex_sentence_splitter_preserves_page_metadata():
+    pages = load_document(Path(__file__).parent / "fixtures" / "sample.txt")
+    rag = CourseRAG(chunk_size=24, chunk_overlap=6)
+
+    rag.index_pages(pages)
+    results = rag.search("监督学习使用什么数据？", top_k=1)
+
+    assert results[0].chunk.source == "sample.txt"
+    assert results[0].chunk.page == 1
+    assert rag.backend == "llamaindex-faiss"
 
 
 def test_answer_contains_traceable_source():
@@ -114,3 +127,19 @@ def test_answer_prefers_sentence_that_lists_requested_items():
     answer = rag.answer("考试题型有哪些？")
 
     assert "题型包括选择题、简答题和分析题" in answer.text
+
+
+def test_faiss_index_can_be_persisted_and_loaded(tmp_path: Path):
+    chunks = [
+        Chunk("1", "ai.pdf", 3, "监督学习使用带标签的数据。"),
+        Chunk("2", "ai.pdf", 8, "强化学习依据奖励信号学习策略。"),
+    ]
+    rag = CourseRAG()
+    rag.index(chunks)
+    rag.persist(tmp_path / "faiss_index")
+
+    loaded = CourseRAG.load(tmp_path / "faiss_index")
+    result = loaded.search("监督学习需要什么数据？", top_k=1)[0]
+
+    assert result.chunk.page == 3
+    assert "带标签" in result.chunk.text

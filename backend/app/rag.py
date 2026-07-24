@@ -1,57 +1,181 @@
-import math
 import re
-from collections import Counter
-from typing import Callable, Dict, Iterable, List, Optional
+import json
+from pathlib import Path
+from typing import Callable, Iterable, List, Optional
 
-from .models import Answer, Chunk, SearchResult
+import faiss
+from llama_index.core import (
+    Document,
+    StorageContext,
+    VectorStoreIndex,
+    load_index_from_storage,
+)
+from llama_index.core.node_parser import SentenceSplitter
+from llama_index.core.schema import MetadataMode, TextNode
+from llama_index.vector_stores.faiss import FaissVectorStore
+
+from .embeddings import CharacterHashEmbedding
+from .models import Answer, Chunk, Page, SearchResult
 
 
 class CourseRAG:
-    """A transparent offline RAG baseline using character n-gram vectors."""
+    """Course retriever implemented with LlamaIndex and a local FAISS index."""
 
     def __init__(
         self,
-        min_score: float = 0.02,
+        min_score: float = 0.02, #相似度最低阈值
         generator: Optional[Callable[[str, List[SearchResult]], str]] = None,
+        embedding: Optional[CharacterHashEmbedding] = None,
+        chunk_size: int = 500,
+        chunk_overlap: int = 80,
     ):
         self.min_score = min_score
         self.generator = generator
-        self._chunks: List[Chunk] = []
-        self._document_frequency: Counter = Counter()
-        self._vectors: List[Dict[str, float]] = []
+        self.embedding = embedding or CharacterHashEmbedding()
+        self.chunk_size = chunk_size
+        self.chunk_overlap = chunk_overlap
+        self._index: Optional[VectorStoreIndex] = None
+
+    @property
+    def backend(self) -> str:
+        return "llamaindex-faiss"
 
     def index(self, chunks: Iterable[Chunk]) -> None:
-        self._chunks = list(chunks)
-        if not self._chunks:
+        chunks = list(chunks)
+        if not chunks:
             raise ValueError("Cannot build an index without document chunks")
-        token_sets = [set(_vector_terms(chunk.text)) for chunk in self._chunks]
-        self._document_frequency = Counter(
-            term for token_set in token_sets for term in token_set
+        nodes = [
+            TextNode(
+                id_=chunk.id,
+                text=chunk.text,
+                metadata={
+                    **chunk.metadata,
+                    "source": chunk.source,
+                    "page": chunk.page,
+                },
+                excluded_embed_metadata_keys=[
+                    *chunk.metadata.keys(),
+                    "source",
+                    "page",
+                ],
+            )
+            for chunk in chunks
+        ]
+        self._build_index(nodes)
+
+    def index_pages(self, pages: Iterable[Page]) -> None:
+        documents = []
+        for page in pages:
+            metadata = {
+                **page.metadata,
+                "source": page.source,
+                "page": page.page,
+            }
+            documents.append(
+                Document(
+                    text=page.text,
+                    metadata=metadata,
+                    excluded_embed_metadata_keys=list(metadata),
+                )
+            )
+        if not documents:
+            raise ValueError("Cannot build an index without document pages")
+        splitter = SentenceSplitter(
+            chunk_size=self.chunk_size,
+            chunk_overlap=self.chunk_overlap,
         )
-        self._vectors = [self._tfidf(chunk.text) for chunk in self._chunks]
+        self._build_index(splitter.get_nodes_from_documents(documents))
+
+    def _build_index(self, nodes: List[TextNode]) -> None:
+        faiss_index = faiss.IndexFlatIP(self.embedding.dimensions)
+        vector_store = FaissVectorStore(faiss_index=faiss_index)
+        storage_context = StorageContext.from_defaults(vector_store=vector_store)
+        self._index = VectorStoreIndex(
+            nodes,
+            storage_context=storage_context,
+            embed_model=self.embedding,
+            show_progress=False,
+        )
 
     def search(self, question: str, top_k: int = 5) -> List[SearchResult]:
-        if not self._vectors:
+        if self._index is None:
             raise RuntimeError("Call index() before search()")
         if not question.strip():
             raise ValueError("Question cannot be empty")
 
-        query = self._tfidf(question)
-        scores = [_cosine(query, vector) for vector in self._vectors]
-        ranked = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)[
-            : max(1, top_k)
-        ]
-        return [SearchResult(self._chunks[i], scores[i]) for i in ranked]
+        retriever = self._index.as_retriever(similarity_top_k=max(1, top_k))
+        node_results = retriever.retrieve(question)
+        results = []
+        for node_result in node_results:
+            node = node_result.node
+            metadata = node.metadata
+            results.append(
+                SearchResult(
+                    chunk=Chunk(
+                        id=node.node_id,
+                        source=str(metadata.get("source", "unknown")),
+                        page=int(metadata.get("page", 1)),
+                        text=node.get_content(metadata_mode=MetadataMode.NONE),
+                        metadata={
+                            key: str(value)
+                            for key, value in metadata.items()
+                            if key not in {"source", "page"}
+                        },
+                    ),
+                    score=float(node_result.score or 0.0),
+                )
+            )
+        return results
 
-    def _tfidf(self, text: str) -> Dict[str, float]:
-        counts = Counter(_vector_terms(text))
-        total = sum(counts.values()) or 1
-        document_count = len(self._chunks)
-        return {
-            term: (count / total)
-            * (math.log((1 + document_count) / (1 + self._document_frequency[term])) + 1)
-            for term, count in counts.items()
-        }
+    def persist(self, persist_dir: Path) -> None:
+        if self._index is None:
+            raise RuntimeError("Call index() before persist()")
+        persist_dir = Path(persist_dir)
+        self._index.storage_context.persist(persist_dir=str(persist_dir))
+        (persist_dir / "course_rag_config.json").write_text(
+            json.dumps(
+                {
+                    "backend": self.backend,
+                    "embedding": self.embedding.model_name,
+                    "dimensions": self.embedding.dimensions,
+                    "chunk_size": self.chunk_size,
+                    "chunk_overlap": self.chunk_overlap,
+                    "min_score": self.min_score,
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+
+    @classmethod
+    def load(
+        cls,
+        persist_dir: Path,
+        generator: Optional[Callable[[str, List[SearchResult]], str]] = None,
+    ) -> "CourseRAG":
+        persist_dir = Path(persist_dir)
+        config = json.loads(
+            (persist_dir / "course_rag_config.json").read_text(encoding="utf-8")
+        )
+        embedding = CharacterHashEmbedding(dimensions=int(config["dimensions"]))
+        instance = cls(
+            min_score=float(config["min_score"]),
+            generator=generator,
+            embedding=embedding,
+            chunk_size=int(config["chunk_size"]),
+            chunk_overlap=int(config["chunk_overlap"]),
+        )
+        vector_store = FaissVectorStore.from_persist_dir(str(persist_dir))
+        storage_context = StorageContext.from_defaults(
+            vector_store=vector_store,
+            persist_dir=str(persist_dir),
+        )
+        instance._index = load_index_from_storage(
+            storage_context,
+            embed_model=embedding,
+        )
+        return instance
 
     def answer(self, question: str, top_k: int = 3) -> Answer:
         results = self.search(question, top_k=top_k)
@@ -108,22 +232,3 @@ def _select_statements(question: str, results: List[SearchResult]) -> List[str]:
 def _ngrams(text: str, size: int) -> List[str]:
     compact = re.sub(r"\s+", "", text.lower())
     return [compact[i : i + size] for i in range(max(0, len(compact) - size + 1))]
-
-
-def _vector_terms(text: str) -> List[str]:
-    return [
-        term
-        for size in (2, 3, 4)
-        for term in _ngrams(text, size)
-        if term.strip("，。！？、；：,.!?;:()（）[]【】")
-    ]
-
-
-def _cosine(left: Dict[str, float], right: Dict[str, float]) -> float:
-    if not left or not right:
-        return 0.0
-    common = set(left).intersection(right)
-    dot = sum(left[term] * right[term] for term in common)
-    left_norm = math.sqrt(sum(value * value for value in left.values()))
-    right_norm = math.sqrt(sum(value * value for value in right.values()))
-    return dot / (left_norm * right_norm) if left_norm and right_norm else 0.0

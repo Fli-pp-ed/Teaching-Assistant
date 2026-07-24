@@ -4,47 +4,49 @@
 
 ```mermaid
 flowchart TD
-    U["学生网页端（下一阶段）"] --> API["FastAPI 接口（下一阶段）"]
-    A["管理员上传（下一阶段）"] --> API
-    API --> R["RAG 问答服务"]
+    U["学生响应式网页端"] --> API["FastAPI REST API"]
+    A["管理员资料上传"] --> API
+    API --> S["课程服务 CourseService"]
+    S --> R["RAG 问答服务"]
     D["PDF / TXT / Markdown"] --> P["解析并保留页码"]
-    P --> C["清洗与重叠切分"]
-    C --> V["字符 TF-IDF 向量索引"]
+    P --> C["LlamaIndex SentenceSplitter"]
+    C --> E["中文字符哈希稠密 Embedding"]
+    E --> V["LlamaIndex + FAISS IndexFlatIP"]
     R --> V
     V --> K["Top-K 相关片段"]
     K --> G{"是否配置模型接口"}
     G -->|是| L["大模型依据片段生成"]
-    G -->|否| E["离线原文摘录"]
-    L --> O["回答 + 文件名 + 页码"]
-    E --> O
+    G -->|否| X["离线原文摘录"]
+    L --> O["回答 + 文件名 + 页码 + 原文"]
+    X --> O
     O --> API
 ```
 
-## 2. 当前处理流程
+## 2. 处理流程
 
-1. `documents.py` 读取资料；PDF 按真实页面提取文本。
-2. `splitter.py` 在每一页内部切分，避免引用页码丢失。
-3. `rag.py` 将中英文文本转换成 2～4 字符 n-gram TF-IDF 向量。
-4. 查询与文档向量计算余弦相似度，返回 Top-K 片段。
-5. 低于阈值时拒答；否则调用可选生成器或输出相关原文。
-6. CLI 始终显示引用文件、页码、相关度和原文片段。
+1. `documents.py` 读取资料，PDF 按真实页面提取文本。
+2. LlamaIndex `SentenceSplitter` 在页面文档上重叠切分，节点继承文件名和页码。
+3. `embeddings.py` 将中英文 2～4 字符 n-gram 转换为固定维度、L2 归一化的稠密向量。
+4. LlamaIndex `VectorStoreIndex` 将向量写入 FAISS `IndexFlatIP`。
+5. 查询时按课程加载对应索引，召回 Top-K 节点。
+6. 低于阈值时拒答；否则调用可选模型或输出相关原文。
+7. `StorageContext.persist()` 保存 FAISS、文档和索引状态。
+8. FastAPI 将答案和来源转换成 JSON，网页展示引用卡片。
+9. 上传资料后，课程服务重新解析该课程并更新 FAISS 索引。
 
 ## 3. 技术选择
 
-| 模块 | 本周实现 | 后续目标 |
+| 模块 | 当前实现 | 后续目标 |
 |---|---|---|
 | 文档解析 | PyMuPDF | 增加 PPT、OCR、公式处理 |
-| 文本向量 | 字符 TF-IDF | 对比中文 Embedding 模型 |
-| 向量存储 | 内存索引 | PostgreSQL + pgvector |
+| 文本切分 | LlamaIndex SentenceSplitter | 按标题和章节优化 |
+| 文本向量 | 字符哈希稠密 Embedding | 对比中文神经 Embedding |
+| 向量存储 | LlamaIndex + FAISS | 多用户阶段迁移 pgvector |
 | 回答生成 | 离线摘录/兼容模型接口 | 可配置模型与流式输出 |
-| 服务接口 | CLI | FastAPI |
-| 前端 | 未实现 | Vue 3 或 Next.js |
-
-选择字符 TF-IDF 作为第一周基线，是因为它无需下载模型、适合中文短语检索、结果透明，能够建立后续 Embedding 实验的对照组。它不是最终检索方案。
+| 后端接口 | FastAPI | 权限、任务队列和部署 |
+| 前端 | Next.js/vinext | 会话、反馈和资料管理 |
 
 ## 4. 关键数据结构
-
-每个文档片段至少保留：
 
 ```json
 {
@@ -60,16 +62,18 @@ flowchart TD
 }
 ```
 
-真实网页版本检索时，应先按课程、教师和学期过滤，再进行向量相似度检索。
-
-## 5. 后续 API 草案
+## 5. 已实现 API
 
 ```text
+GET  /api/health
 GET  /api/courses
-POST /api/documents/upload
-POST /api/documents/index
 POST /api/chat
-GET  /api/documents/{id}
+POST /api/courses/{id}/documents
+POST /api/courses/{id}/reindex
 ```
 
-`POST /api/chat` 返回 `answer`、`grounded` 和 `sources`。Agent 只在基础 RAG 的检索准确率与引用可靠性达到要求后考虑。
+`POST /api/chat` 返回 `answer`、`grounded` 和 `sources`。网页通过 CORS 访问 API；上传资料后服务自动重建对应课程索引。
+
+## 6. 当前部署边界
+
+前端已经能够构建为 Cloudflare Worker 兼容产物；FastAPI、FAISS 索引和课程原始文件目前保留在本地。完整线上版本需要为 Python 服务和文件存储选择独立运行环境，并将网页的 `NEXT_PUBLIC_API_URL` 指向该 HTTPS 地址。

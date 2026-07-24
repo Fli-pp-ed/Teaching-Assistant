@@ -16,11 +16,12 @@
 3. 完成系统总体架构和后续 API 草案。
 4. 建立 Python 后端目录、示例课程资料和测试问题集。
 5. 实现 PDF/TXT/Markdown 解析，PDF 可保留真实页码。
-6. 实现页内重叠文本切分，片段保留文件名和页码。
-7. 实现适合中文基线实验的字符 TF-IDF 向量检索。
-8. 实现带来源回答、相关度显示和无依据拒答。
-9. 实现可选大模型接口；未配置密钥时可离线演示。
-10. 编写 8 项自动化测试，覆盖核心问答流程，并已全部通过。
+6. 使用 LlamaIndex `SentenceSplitter` 实现重叠文本切分，节点保留文件名和页码。
+7. 使用 LlamaIndex `VectorStoreIndex` 和 FAISS `IndexFlatIP` 完成中文稠密向量检索。
+8. 实现 FAISS 索引持久化；程序重启后可直接加载本地索引。
+9. 实现带来源回答、相关度显示和无依据拒答。
+10. 实现可选大模型接口；未配置密钥时可离线演示。
+11. 编写 10 项自动化测试，覆盖核心问答流程，并已全部通过。
 
 ## 三、可展示成果
 
@@ -36,9 +37,9 @@
 
 ```powershell
 cd backend
-python -m app.cli --question "什么是涌现能力？"
-python -m app.cli --question "考试题型有哪些？"
-python -m app.cli --question "食堂几点关门？"
+..\.venv\Scripts\python.exe -m app.cli --rebuild --question "什么是涌现能力？"
+..\.venv\Scripts\python.exe -m app.cli --question "考试题型有哪些？"
+..\.venv\Scripts\python.exe -m app.cli --question "食堂几点关门？"
 ```
 
 也可以在 `backend` 目录一次运行：
@@ -50,7 +51,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run_demo.ps1
 ## 四、当前问题
 
 1. 当前示例库不是用户真实课程资料，真实效果仍需用 3～5 份课程 PDF 验证。
-2. 当前检索是透明、离线的 TF-IDF 基线，后续需与中文 Embedding 对比。
+2. 当前 Embedding 是透明、离线的字符哈希稠密向量，后续需与中文神经 Embedding 对比。
 3. 扫描 PDF、公式、图片和复杂表格暂不能完整解析。
 4. 课程、教师、学期等元数据结构已预留，但尚未提供录入页面。
 5. 当前为命令行程序，网页端和 FastAPI 接口尚未开发。
@@ -65,4 +66,4 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run_demo.ps1
 
 ## 六、阶段结论
 
-本周已完成一个不依赖在线服务也能运行的最小 RAG 原型，验证了课程资料解析、向量检索、证据约束回答和来源追溯的技术链路。下一阶段重点是替换真实课程资料，并完成 API 与网页集成，而不是提前加入 Agent。
+本周已完成一个不依赖在线服务也能运行的 LlamaIndex + FAISS 最小 RAG 原型，验证了课程资料解析、索引持久化、向量检索、证据约束回答和来源追溯的技术链路。下一阶段重点是替换真实课程资料，并完成 API 与网页集成，而不是提前加入 Agent。

@@ -4,12 +4,13 @@ from pathlib import Path
 from .documents import load_directory
 from .llm import OpenAICompatibleGenerator
 from .rag import CourseRAG
-from .splitter import split_pages
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="课程资料最小 RAG 演示")
     parser.add_argument("--data", type=Path, default=Path("data/demo_course"))
+    parser.add_argument("--index", type=Path, default=Path("index/demo_course"))
+    parser.add_argument("--rebuild", action="store_true", help="强制重建 FAISS 索引")
     parser.add_argument("--question", help="提问；不传入时进入交互模式")
     parser.add_argument("--top-k", type=int, default=3)
     return parser
@@ -17,15 +18,20 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = build_parser().parse_args()
-    pages = load_directory(args.data)
-    chunks = split_pages(pages)
-    if not chunks:
-        raise SystemExit(f"目录中没有可索引的 PDF/TXT/Markdown：{args.data}")
-
     generator = OpenAICompatibleGenerator.from_env()
-    rag = CourseRAG(generator=generator)
-    rag.index(chunks)
-    print(f"已索引 {len(pages)} 页、{len(chunks)} 个片段。")
+    config_file = args.index / "course_rag_config.json"
+    if config_file.exists() and not args.rebuild:
+        rag = CourseRAG.load(args.index, generator=generator)
+        print(f"已从 {args.index} 加载 LlamaIndex + FAISS 索引。")
+    else:
+        pages = load_directory(args.data)
+        if not pages:
+            raise SystemExit(f"目录中没有可索引的 PDF/TXT/Markdown：{args.data}")
+        rag = CourseRAG(generator=generator)
+        rag.index_pages(pages)
+        rag.persist(args.index)
+        print(f"已索引 {len(pages)} 页并保存到 {args.index}。")
+    print(f"检索后端：{rag.backend}")
     print("回答模式：" + ("大模型生成" if generator else "离线原文摘录"))
 
     if args.question:
