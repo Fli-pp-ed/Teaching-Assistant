@@ -37,7 +37,8 @@ body {
 
 button,
 select,
-textarea {
+textarea,
+input {
   color: inherit;
   font: inherit;
 }
@@ -45,6 +46,24 @@ textarea {
 button,
 select {
   cursor: pointer;
+}
+
+.course-filters {
+  display: grid;
+  margin-bottom: 8px;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.course-filters select {
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid #d2cfc5;
+  border-radius: 8px;
+  outline: none;
+  background: rgb(255 255 255 / 45%);
+  font-size: 9px;
 }
 
 button:disabled,
@@ -336,6 +355,55 @@ textarea:disabled {
   background: transparent;
 }
 
+.course-create-toggle {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border: 0;
+  color: var(--blue-dark);
+  background: transparent;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.course-create-form {
+  display: grid;
+  margin-top: 4px;
+  padding: 12px;
+  border: 1px solid #d2cfc5;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 50%);
+  gap: 7px;
+}
+
+.course-create-form input,
+.course-create-form textarea {
+  width: 100%;
+  padding: 8px 9px;
+  resize: vertical;
+  border: 1px solid #d2cfc5;
+  border-radius: 7px;
+  outline: none;
+  background: white;
+  font-size: 9px;
+}
+
+.course-create-form > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.course-create-form button {
+  min-height: 32px;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  background: var(--blue);
+  font-size: 9px;
+  font-weight: 800;
+}
+
 .notice {
   margin: 10px 0 0;
   color: var(--blue-dark);
@@ -350,6 +418,69 @@ textarea:disabled {
   align-items: center;
   gap: 11px;
   color: var(--ink-soft);
+}
+
+.history-panel {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #d5d2c9;
+}
+
+.history-heading {
+  display: flex;
+  margin-bottom: 7px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+}
+
+.history-heading button {
+  border: 0;
+  color: var(--blue);
+  background: transparent;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.history-panel > p {
+  margin: 10px 0;
+  color: #8a8f9b;
+  font-size: 9px;
+}
+
+.history-panel > button {
+  display: grid;
+  width: 100%;
+  margin-top: 5px;
+  padding: 8px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+}
+
+.history-panel > button:hover,
+.history-panel > button.active {
+  border-color: #c7cdea;
+  background: rgb(255 255 255 / 55%);
+}
+
+.history-panel > button span,
+.history-panel > button small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-panel > button span {
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.history-panel > button small {
+  margin-top: 3px;
+  color: #8a8f9b;
+  font-size: 8px;
 }
 
 .pipeline-icon {
@@ -681,6 +812,45 @@ textarea:disabled {
   font-family: "Songti SC", serif;
   font-size: 11px;
   line-height: 1.7;
+}
+
+.feedback-row {
+  display: flex;
+  margin-top: 10px;
+  align-items: center;
+  gap: 6px;
+  color: #8a8f9b;
+  font-size: 9px;
+}
+
+.generation-meta {
+  display: flex;
+  margin-top: 9px;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.generation-meta span {
+  padding: 4px 7px;
+  border-radius: 99px;
+  color: #667086;
+  background: #eeece6;
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.feedback-row button {
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  font-size: 8px;
+}
+
+.feedback-row button.selected {
+  border-color: #9db2df;
+  color: var(--blue-dark);
+  background: #edf1ff;
 }
 
 .thinking-line {

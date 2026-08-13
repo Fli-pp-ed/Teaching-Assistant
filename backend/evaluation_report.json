@@ -1,0 +1,133 @@
+{
+  "summary": {
+    "total": 10,
+    "grounded_accuracy": 1.0,
+    "source_hit_rate": 1.0,
+    "answer_term_hit_rate": 1.0,
+    "refusal_accuracy": 1.0
+  },
+  "results": [
+    {
+      "question": "什么是人工智能？",
+      "answerable": true,
+      "grounded": true,
+      "grounded_correct": true,
+      "source_hit": true,
+      "answer_term_hit": true,
+      "returned_sources": [
+        "人工智能导论.txt",
+        "考试说明.txt"
+      ],
+      "answer": "根据课程资料中的相关原文：人工智能是研究、开发用于模拟、延伸和扩展人的智能的理论、方法、技术及应用系统的一门技术科学。"
+    },
+    {
+      "question": "什么是机器学习？",
+      "answerable": true,
+      "grounded": true,
+      "grounded_correct": true,
+      "source_hit": true,
+      "answer_term_hit": true,
+      "returned_sources": [
+        "考试说明.txt",
+        "人工智能导论.txt"
+      ],
+      "answer": "根据课程资料中的相关原文：机器学习是人工智能的一个重要分支。"
+    },
+    {
+      "question": "监督学习使用什么数据？",
+      "answerable": true,
+      "grounded": true,
+      "grounded_correct": true,
+      "source_hit": true,
+      "answer_term_hit": true,
+      "returned_sources": [
+        "人工智能导论.txt"
+      ],
+      "answer": "根据课程资料中的相关原文：监督学习使用带标签的数据训练模型，其目标是学习输入到输出的映射； 无监督学习从没有标签的数据中发现结构或模式；"
+    },
+    {
+      "question": "无监督学习的任务是什么？",
+      "answerable": true,
+      "grounded": true,
+      "grounded_correct": true,
+      "source_hit": true,
+      "answer_term_hit": true,
+      "returned_sources": [
+        "考试说明.txt",
+        "人工智能导论.txt"
+      ],
+      "answer": "根据课程资料中的相关原文：本课程期末考试为闭卷考试，考试范围包括人工智能基础、机器学习基本范式、神经网络、Transformer 与智能体基础。 无监督学习从没有标签的数据中发现结构或模式；"
+    },
+    {
+      "question": "强化学习如何学习策略？",
+      "answerable": true,
+      "grounded": true,
+      "grounded_correct": true,
+      "source_hit": true,
+      "answer_term_hit": true,
+      "returned_sources": [
+        "人工智能导论.txt"
+      ],
+      "answer": "根据课程资料中的相关原文：强化学习中的智能体通过与环境交互，并依据奖励信号学习策略。 Transformer 的核心结构包括多头自注意力机制、前馈神经网络、残差连接和层归一化。"
+    },
+    {
+      "question": "什么是涌现能力？",
+      "answerable": true,
+      "grounded": true,
+      "grounded_correct": true,
+      "source_hit": true,
+      "answer_term_hit": true,
+      "returned_sources": [
+        "人工智能导论.txt"
+      ],
+      "answer": "根据课程资料中的相关原文：大语言模型的涌现能力，是指某些能力在较小规模模型中不明显，但当模型规模、训练数据量或计算量达到一定程度后表现得较为明显。"
+    },
+    {
+      "question": "Transformer 的核心机制是什么？",
+      "answerable": true,
+      "grounded": true,
+      "grounded_correct": true,
+      "source_hit": true,
+      "answer_term_hit": true,
+      "returned_sources": [
+        "考试说明.txt",
+        "人工智能导论.txt"
+      ],
+      "answer": "根据课程资料中的相关原文：Transformer 的核心结构包括多头自注意力机制、前馈神经网络、残差连接和层归一化。 本课程期末考试为闭卷考试，考试范围包括人工智能基础、机器学习基本范式、神经网络、Transformer 与智能体基础。"
+    },
+    {
+      "question": "期末考试有哪些题型？",
+      "answerable": true,
+      "grounded": true,
+      "grounded_correct": true,
+      "source_hit": true,
+      "answer_term_hit": true,
+      "returned_sources": [
+        "考试说明.txt"
+      ],
+      "answer": "根据课程资料中的相关原文：本课程期末考试为闭卷考试，考试范围包括人工智能基础、机器学习基本范式、神经网络、Transformer 与智能体基础。 题型包括单项选择题、名词解释、简答题和综合分析题。"
+    },
+    {
+      "question": "考试范围包括哪些章节？",
+      "answerable": true,
+      "grounded": true,
+      "grounded_correct": true,
+      "source_hit": true,
+      "answer_term_hit": true,
+      "returned_sources": [
+        "考试说明.txt"
+      ],
+      "answer": "根据课程资料中的相关原文：本课程期末考试为闭卷考试，考试范围包括人工智能基础、机器学习基本范式、神经网络、Transformer 与智能体基础。 题型包括单项选择题、名词解释、简答题和综合分析题。"
+    },
+    {
+      "question": "学校食堂几点关门？",
+      "answerable": false,
+      "grounded": false,
+      "grounded_correct": true,
+      "source_hit": true,
+      "answer_term_hit": null,
+      "returned_sources": [],
+      "answer": "当前课程资料中没有找到足够依据，无法可靠回答这个问题。"
+    }
+  ]
+}

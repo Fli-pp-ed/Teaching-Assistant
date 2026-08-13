@@ -8,43 +8,48 @@ flowchart TD
     A["管理员资料上传"] --> API
     API --> S["课程服务 CourseService"]
     S --> R["RAG 问答服务"]
-    D["PDF / TXT / Markdown"] --> P["解析并保留页码"]
+    D["PDF / PPTX / TXT / Markdown"] --> P["解析并保留页码或幻灯片编号"]
     P --> C["LlamaIndex SentenceSplitter"]
-    C --> E["中文字符哈希稠密 Embedding"]
-    E --> V["LlamaIndex + FAISS IndexFlatIP"]
+    C --> E{"Embedding 配置"}
+    E --> H["离线字符哈希"]
+    E --> B["BGE 中文神经模型"]
+    H --> V["LlamaIndex + FAISS IndexFlatIP"]
+    B --> V
     R --> V
     V --> K["Top-K 相关片段"]
-    K --> G{"是否配置模型接口"}
-    G -->|是| L["大模型依据片段生成"]
-    G -->|否| X["离线原文摘录"]
+    K --> G{"统一生成接口"}
+    G -->|默认| L["远程大模型 API"]
+    G -->|预留| X["本地 OpenAI 兼容服务"]
     L --> O["回答 + 文件名 + 页码 + 原文"]
     X --> O
     O --> API
+    API --> DB["SQLite 会话、消息与反馈"]
 ```
 
 ## 2. 处理流程
 
-1. `documents.py` 读取资料，PDF 按真实页面提取文本。
+1. `documents.py` 读取资料：PDF 按真实页面提取文本；PPTX 按幻灯片提取标题、正文、表格和备注，并标记图片型页面。
 2. LlamaIndex `SentenceSplitter` 在页面文档上重叠切分，节点继承文件名和页码。
-3. `embeddings.py` 将中英文 2～4 字符 n-gram 转换为固定维度、L2 归一化的稠密向量。
+3. `embeddings.py` 默认使用字符哈希稠密向量，也可切换到 BGE 中文神经 Embedding。
 4. LlamaIndex `VectorStoreIndex` 将向量写入 FAISS `IndexFlatIP`。
 5. 查询时按课程加载对应索引，召回 Top-K 节点。
-6. 低于阈值时拒答；否则调用可选模型或输出相关原文。
+6. 低于阈值时拒答；否则通过统一接口调用远程模型 API，并强制引用资料编号。
 7. `StorageContext.persist()` 保存 FAISS、文档和索引状态。
-8. FastAPI 将答案和来源转换成 JSON，网页展示引用卡片。
+8. FastAPI 通过 SSE 依次发送引用、回答增量和生成指标，网页实时展示。
 9. 上传资料后，课程服务重新解析该课程并更新 FAISS 索引。
+10. `activity_store.py` 使用 SQLite 持久化会话、消息、引用和用户反馈，并在调用模型前检查请求频率与每日 Token 预算。
 
 ## 3. 技术选择
 
 | 模块 | 当前实现 | 后续目标 |
 |---|---|---|
-| 文档解析 | PyMuPDF | 增加 PPT、OCR、公式处理 |
+| 文档解析 | PyMuPDF + python-pptx | 增加图片 OCR、公式处理与旧版 PPT 转换服务 |
 | 文本切分 | LlamaIndex SentenceSplitter | 按标题和章节优化 |
-| 文本向量 | 字符哈希稠密 Embedding | 对比中文神经 Embedding |
+| 文本向量 | 字符哈希 / BGE 可切换 | 使用真实课程集做对照实验 |
 | 向量存储 | LlamaIndex + FAISS | 多用户阶段迁移 pgvector |
-| 回答生成 | 离线摘录/兼容模型接口 | 可配置模型与流式输出 |
-| 后端接口 | FastAPI | 权限、任务队列和部署 |
-| 前端 | Next.js/vinext | 会话、反馈和资料管理 |
+| 回答生成 | 远程 API 默认、本地接口预留 | 多供应商真实质量与成本对比 |
+| 后端接口 | FastAPI + SQLite | 权限、任务队列和部署 |
+| 前端 | Next.js/vinext | 登录与文档预览 |
 
 ## 4. 关键数据结构
 
@@ -67,12 +72,19 @@ flowchart TD
 ```text
 GET  /api/health
 GET  /api/courses
+POST /api/courses
+GET  /api/courses/{id}/documents
 POST /api/chat
+POST /api/chat/stream
 POST /api/courses/{id}/documents
 POST /api/courses/{id}/reindex
+GET  /api/conversations
+GET  /api/conversations/{id}
+POST /api/feedback
+GET  /api/metrics/usage
 ```
 
-`POST /api/chat` 返回 `answer`、`grounded` 和 `sources`。网页通过 CORS 访问 API；上传资料后服务自动重建对应课程索引。
+`POST /api/chat` 提供普通 JSON 响应；网页默认使用 `POST /api/chat/stream` 的 SSE 响应。每次回答会保存引用、模型、延迟、Token 和重试次数；上传资料后服务自动重建对应课程索引。
 
 ## 6. 当前部署边界
 

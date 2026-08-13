@@ -1,0 +1,45 @@
+[
+  {"question": "数字信号处理的基本内容包括哪些？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [3], "expected_terms": ["数字信号处理基本内容"]},
+  {"question": "数字信号处理软硬件结合处理方法有什么特点？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [3], "expected_terms": ["软硬件结合处理方法特点"]},
+  {"question": "数字系统为什么更便于实现纠错、加密与解密？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [4], "expected_terms": ["纠错、加密与解密"]},
+
+  {"question": "时域离散信号可以通过什么方式由数字信号得到？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [5], "expected_terms": ["量化编码"]},
+  {"question": "怎样判断一个单位脉冲响应对应的系统是否因果？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [5], "expected_terms": ["因果系统"]},
+  {"question": "请阐述系统的因果性和稳定性。", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [6], "expected_terms": ["因果性、稳定性"]},
+
+  {"question": "时域离散信号傅里叶变换存在的条件是什么？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [9], "expected_terms": ["序列绝对可和"]},
+  {"question": "周期信号的傅里叶级数和傅里叶变换在资料哪一节？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [9], "expected_terms": ["周期信号的傅里叶级数"]},
+  {"question": "时域离散信号和系统分析可以使用哪两种数学工具？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [10], "expected_terms": ["傅里叶变换和Z 变换"]},
+
+  {"question": "DFT 的中文全称是什么？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [13], "expected_terms": ["离散傅里叶变换"]},
+  {"question": "序列的 N 点 DFT 与 Z 变换有什么关系？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [13], "expected_terms": ["单位圆上的N 点等间隔采样"]},
+  {"question": "频域采样定理对采样点数 N 有什么要求？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [13], "expected_terms": ["大于等于原序列"]},
+
+  {"question": "时域采样定理包含哪些内容？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [17], "expected_terms": ["时域采样定理"]},
+  {"question": "用 DFT 或 FFT 分析模拟信号频谱要选择哪些参数？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [17], "expected_terms": ["采样频率"]},
+  {"question": "采样频率不足时会出现什么现象？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [18], "expected_terms": ["频谱混叠"]},
+
+  {"question": "自相关函数表示什么？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [19], "expected_terms": ["自身移位后的相似程度"]},
+  {"question": "周期为 N 的周期信号，其自相关函数周期是什么？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [19], "expected_terms": ["也以N 为周期"]},
+  {"question": "互相关函数是否一定是偶函数？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [19], "expected_terms": ["不是偶函数"]},
+
+  {"question": "数字滤波器可以完成哪些功能？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [21], "expected_terms": ["信号检测和频谱校正"]},
+  {"question": "数字滤波器分为哪两类？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [21], "expected_terms": ["经典滤波器和现代滤波器"]},
+  {"question": "巴特沃思滤波器的特性由哪些参数决定？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [21], "expected_terms": ["3dB 截止频率和阶数"]},
+
+  {"question": "FIR 数字滤波器为什么适合避免相位失真？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [25], "expected_terms": ["严格的线性相位"]},
+  {"question": "典型的窗函数有哪些？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [25], "expected_terms": ["矩形窗"]},
+  {"question": "FIRDF 与 IIRDF 有什么区别？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [26], "expected_terms": ["FIRDF 与IIRDF 的区别"]},
+
+  {"question": "数字滤波器可以由哪些数字电路构成？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [29], "expected_terms": ["加法器、乘法器、延迟单元"]},
+  {"question": "FIR 的网络结构是否包含递归结构？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [29], "expected_terms": ["不含递归结构"]},
+  {"question": "二进制编码位数减小时量化误差如何变化？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [29], "expected_terms": ["量化误差"]},
+
+  {"question": "双音多频信号 DTMF 有什么特点？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [33], "expected_terms": ["双音多频信号"]},
+  {"question": "修改音乐不同频段时需要使用什么？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [33], "expected_terms": ["不同类型的滤波器"]},
+  {"question": "用 DFT 检测 DTMF 单频信号时是否存在频率检测误差？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [34], "expected_terms": ["频率检测误差"]},
+
+  {"question": "什么是稳定系统？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [35], "expected_terms": ["有界输入、有界输出"]},
+  {"question": "哪些 MATLAB 函数可以设计 IIR 数字滤波器？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [35], "expected_terms": ["butter"]},
+  {"question": "哪些窗函数可以用于窗函数法设计 FIR 滤波器？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [35], "expected_terms": ["blackman"]}
+]

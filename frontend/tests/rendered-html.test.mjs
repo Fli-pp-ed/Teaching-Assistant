@@ -35,7 +35,9 @@ test("server-renders the course RAG workspace", async () => {
   assert.match(html, /把课程资料变成可追溯的答案/);
   assert.match(html, /今天想弄懂什么/);
   assert.match(html, /LlamaIndex \+ FAISS/);
+  assert.match(html, /Remote.*API/);
   assert.match(html, /添加课程资料/);
+  assert.match(html, /accept="\.pdf,\.pptx,\.ppt,\.txt,\.md"/);
   assert.doesNotMatch(html, /codex-preview|Your site is taking shape/);
 });
 

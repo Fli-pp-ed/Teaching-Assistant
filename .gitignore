@@ -6,3 +6,4 @@ venv/
 .env
 backend/data/uploads/
 backend/index/
+backend/runtime/

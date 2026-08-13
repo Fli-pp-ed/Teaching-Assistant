@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from app.documents import load_document
-from app.embeddings import CharacterHashEmbedding
+from app.embeddings import CharacterHashEmbedding, resolve_embedding
 from app.models import Chunk
 from app.rag import CourseRAG
 
@@ -129,6 +129,25 @@ def test_answer_prefers_sentence_that_lists_requested_items():
     assert "题型包括选择题、简答题和分析题" in answer.text
 
 
+def test_answer_prefers_definition_over_same_topic_exam_sentence():
+    rag = CourseRAG(min_score=0.01)
+    rag.index(
+        [
+            Chunk("1", "exam.txt", 1, "考试范围包括人工智能基础和机器学习。"),
+            Chunk(
+                "2",
+                "lesson.txt",
+                1,
+                "人工智能是研究、开发用于模拟和扩展人的智能的技术科学。",
+            ),
+        ]
+    )
+
+    answer = rag.answer("什么是人工智能？", top_k=2)
+
+    assert "人工智能是研究" in answer.text
+
+
 def test_faiss_index_can_be_persisted_and_loaded(tmp_path: Path):
     chunks = [
         Chunk("1", "ai.pdf", 3, "监督学习使用带标签的数据。"),
@@ -143,3 +162,31 @@ def test_faiss_index_can_be_persisted_and_loaded(tmp_path: Path):
 
     assert result.chunk.page == 3
     assert "带标签" in result.chunk.text
+
+
+def test_embedding_factory_defaults_to_offline_hash(monkeypatch):
+    monkeypatch.delenv("RAG_EMBEDDING_PROVIDER", raising=False)
+
+    runtime = resolve_embedding()
+
+    assert runtime.provider == "hash"
+    assert runtime.model_name == "character-hash-2-4gram"
+    assert runtime.dimensions == 1024
+
+
+def test_persisted_index_records_embedding_provider(tmp_path: Path):
+    rag = CourseRAG(embedding=CharacterHashEmbedding(dimensions=128))
+    rag.index([Chunk("1", "ai.txt", 1, "监督学习使用带标签的数据。")])
+    persist_dir = tmp_path / "faiss_index"
+    rag.persist(persist_dir)
+
+    import json
+
+    config = json.loads(
+        (persist_dir / "course_rag_config.json").read_text(encoding="utf-8")
+    )
+    loaded = CourseRAG.load(persist_dir)
+
+    assert config["embedding_provider"] == "hash"
+    assert config["embedding_model"] == "character-hash-2-4gram"
+    assert loaded.embedding_dimensions == 128

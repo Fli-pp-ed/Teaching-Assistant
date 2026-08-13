@@ -25,14 +25,16 @@
 
 ### 资料管理员
 
-- 上传 PDF、TXT、Markdown；
+- 上传 PDF、PPTX、TXT、Markdown；
 - 查看课程资料数量和索引状态；
 - 手动重新建立索引。
 
 ## 3. 已实现范围
 
-- PDF、TXT、Markdown 文本解析；
-- PDF 页码保留；
+- PDF、PPTX、TXT、Markdown 文本解析；
+- PDF 页码与 PPTX 幻灯片编号保留；
+- PPTX 标题、正文、表格和演讲者备注提取；
+- 图片型 PPTX 页面待 OCR 标记，旧版 `.ppt` 转换提示；
 - LlamaIndex `SentenceSplitter` 重叠切分；
 - 中文字符哈希稠密 Embedding；
 - LlamaIndex `VectorStoreIndex` 与 FAISS 检索；
@@ -40,17 +42,20 @@
 - Top-K 资料召回；
 - 带文件名、页码、相关度和原文的回答；
 - 无依据拒答；
-- 可选大模型生成；
+- 默认通过远程大模型 API 生成回答；
+- 预留 OpenAI 兼容的本地模型服务接口；
 - FastAPI 课程、问答、上传、重建与健康检查接口；
 - 响应式课程问答网页；
 - 后端在线状态与错误提示；
 - 自动化测试和服务端渲染测试。
+- 每分钟模型 API 请求限制与每日 Token 预算；
+- 不依赖生成 API 的真实课程检索评测。
 
 暂不纳入：
 
 - Agent、自主工具调用和复习计划；
 - 登录、生产级权限和多用户；
-- PPT、扫描件、公式 OCR 和图片理解；
+- 扫描件、公式 OCR 和 PPT 图片内容理解；
 - 新建课程和删除资料；
 - 云端 FastAPI、数据库及对象存储部署。
 

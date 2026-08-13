@@ -2,7 +2,7 @@ import argparse
 from pathlib import Path
 
 from .documents import load_directory
-from .llm import OpenAICompatibleGenerator
+from .llm import resolve_generator
 from .rag import CourseRAG
 
 
@@ -18,7 +18,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = build_parser().parse_args()
-    generator = OpenAICompatibleGenerator.from_env()
+    generator = resolve_generator()
+    if generator is None:
+        raise SystemExit(
+            "尚未配置模型 API。请设置 LLM_API_URL、LLM_API_KEY 和 LLM_MODEL；"
+            "未来使用本地服务时可设置 LLM_PROVIDER=local。"
+        )
     config_file = args.index / "course_rag_config.json"
     if config_file.exists() and not args.rebuild:
         rag = CourseRAG.load(args.index, generator=generator)
@@ -26,13 +31,13 @@ def main() -> None:
     else:
         pages = load_directory(args.data)
         if not pages:
-            raise SystemExit(f"目录中没有可索引的 PDF/TXT/Markdown：{args.data}")
+            raise SystemExit(f"目录中没有可索引的 PDF/PPTX/TXT/Markdown：{args.data}")
         rag = CourseRAG(generator=generator)
         rag.index_pages(pages)
         rag.persist(args.index)
         print(f"已索引 {len(pages)} 页并保存到 {args.index}。")
     print(f"检索后端：{rag.backend}")
-    print("回答模式：" + ("大模型生成" if generator else "离线原文摘录"))
+    print(f"回答模式：{generator.provider} API（{generator.model}）")
 
     if args.question:
         _print_answer(rag, args.question, args.top_k)
@@ -54,7 +59,8 @@ def _print_answer(rag: CourseRAG, question: str, top_k: int) -> None:
         print("\n资料来源：")
         for index, result in enumerate(answer.sources, start=1):
             chunk = result.chunk
-            print(f"{index}. {chunk.source}，第 {chunk.page} 页（相关度 {result.score:.3f}）")
+            unit = "张" if chunk.source.lower().endswith(".pptx") else "页"
+            print(f"{index}. {chunk.source}，第 {chunk.page} {unit}（相关度 {result.score:.3f}）")
             print(f"   {chunk.text[:120].replace(chr(10), ' ')}")
 
 

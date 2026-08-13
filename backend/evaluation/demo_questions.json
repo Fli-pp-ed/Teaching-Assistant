@@ -1,0 +1,12 @@
+[
+  {"question": "什么是人工智能？", "answerable": true, "expected_sources": ["人工智能导论.txt"], "expected_terms": ["模拟", "智能"]},
+  {"question": "什么是机器学习？", "answerable": true, "expected_sources": ["人工智能导论.txt"], "expected_terms": ["人工智能", "分支"]},
+  {"question": "监督学习使用什么数据？", "answerable": true, "expected_sources": ["人工智能导论.txt"], "expected_terms": ["带标签"]},
+  {"question": "无监督学习的任务是什么？", "answerable": true, "expected_sources": ["人工智能导论.txt"], "expected_terms": ["没有标签", "结构"]},
+  {"question": "强化学习如何学习策略？", "answerable": true, "expected_sources": ["人工智能导论.txt"], "expected_terms": ["奖励信号"]},
+  {"question": "什么是涌现能力？", "answerable": true, "expected_sources": ["人工智能导论.txt"], "expected_terms": ["较小规模", "模型规模"]},
+  {"question": "Transformer 的核心机制是什么？", "answerable": true, "expected_sources": ["人工智能导论.txt"], "expected_terms": ["自注意力"]},
+  {"question": "期末考试有哪些题型？", "answerable": true, "expected_sources": ["考试说明.txt"], "expected_terms": ["选择题", "简答题"]},
+  {"question": "考试范围包括哪些章节？", "answerable": true, "expected_sources": ["考试说明.txt"], "expected_terms": ["机器学习", "Transformer"]},
+  {"question": "学校食堂几点关门？", "answerable": false, "expected_sources": []}
+]

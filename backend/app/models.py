@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import Dict, List
+from typing import Any, Dict, List, Optional
 
 
 @dataclass(frozen=True)
@@ -30,3 +30,4 @@ class Answer:
     text: str
     sources: List[SearchResult]
     grounded: bool
+    generation: Optional[Dict[str, Any]] = None

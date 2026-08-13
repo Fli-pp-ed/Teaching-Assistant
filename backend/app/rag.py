@@ -12,9 +12,10 @@ from llama_index.core import (
 )
 from llama_index.core.node_parser import SentenceSplitter
 from llama_index.core.schema import MetadataMode, TextNode
+from llama_index.core.base.embeddings.base import BaseEmbedding
 from llama_index.vector_stores.faiss import FaissVectorStore
 
-from .embeddings import CharacterHashEmbedding
+from .embeddings import CharacterHashEmbedding, EmbeddingRuntime, resolve_embedding
 from .models import Answer, Chunk, Page, SearchResult
 
 
@@ -23,15 +24,37 @@ class CourseRAG:
 
     def __init__(
         self,
-        min_score: float = 0.02, #相似度最低阈值
+        min_score: float = 0.02,  # 相似度最低阈值
         generator: Optional[Callable[[str, List[SearchResult]], str]] = None,
-        embedding: Optional[CharacterHashEmbedding] = None,
+        embedding: Optional[BaseEmbedding] = None,
+        embedding_runtime: Optional[EmbeddingRuntime] = None,
         chunk_size: int = 500,
         chunk_overlap: int = 80,
     ):
         self.min_score = min_score
         self.generator = generator
-        self.embedding = embedding or CharacterHashEmbedding()
+        if embedding_runtime is not None:
+            runtime = embedding_runtime
+        elif embedding is not None:
+            model_name = str(getattr(embedding, "model_name", embedding.class_name()))
+            runtime = EmbeddingRuntime(
+                model=embedding,
+                provider="hash" if isinstance(embedding, CharacterHashEmbedding) else "custom",
+                model_name=model_name,
+                dimensions=int(
+                    getattr(
+                        embedding,
+                        "dimensions",
+                        len(embedding.get_query_embedding("向量维度检测")),
+                    )
+                ),
+            )
+        else:
+            runtime = resolve_embedding()
+        self.embedding = runtime.model
+        self.embedding_provider = runtime.provider
+        self.embedding_model = runtime.model_name
+        self.embedding_dimensions = runtime.dimensions
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
         self._index: Optional[VectorStoreIndex] = None
@@ -87,7 +110,7 @@ class CourseRAG:
         self._build_index(splitter.get_nodes_from_documents(documents))
 
     def _build_index(self, nodes: List[TextNode]) -> None:
-        faiss_index = faiss.IndexFlatIP(self.embedding.dimensions)
+        faiss_index = faiss.IndexFlatIP(self.embedding_dimensions)
         vector_store = FaissVectorStore(faiss_index=faiss_index)
         storage_context = StorageContext.from_defaults(vector_store=vector_store)
         self._index = VectorStoreIndex(
@@ -136,8 +159,9 @@ class CourseRAG:
             json.dumps(
                 {
                     "backend": self.backend,
-                    "embedding": self.embedding.model_name,
-                    "dimensions": self.embedding.dimensions,
+                    "embedding_provider": self.embedding_provider,
+                    "embedding_model": self.embedding_model,
+                    "dimensions": self.embedding_dimensions,
                     "chunk_size": self.chunk_size,
                     "chunk_overlap": self.chunk_overlap,
                     "min_score": self.min_score,
@@ -158,11 +182,17 @@ class CourseRAG:
         config = json.loads(
             (persist_dir / "course_rag_config.json").read_text(encoding="utf-8")
         )
-        embedding = CharacterHashEmbedding(dimensions=int(config["dimensions"]))
+        provider = config.get("embedding_provider", "hash")
+        model_name = config.get("embedding_model", config.get("embedding"))
+        runtime = resolve_embedding(
+            provider=provider,
+            model_name=model_name,
+            dimensions=int(config["dimensions"]),
+        )
         instance = cls(
             min_score=float(config["min_score"]),
             generator=generator,
-            embedding=embedding,
+            embedding_runtime=runtime,
             chunk_size=int(config["chunk_size"]),
             chunk_overlap=int(config["chunk_overlap"]),
         )
@@ -173,7 +203,7 @@ class CourseRAG:
         )
         instance._index = load_index_from_storage(
             storage_context,
-            embed_model=embedding,
+            embed_model=runtime.model,
         )
         return instance
 
@@ -187,17 +217,29 @@ class CourseRAG:
                 grounded=False,
             )
 
+        generation = None
         if self.generator:
-            answer_text = self.generator(question, useful)
+            if hasattr(self.generator, "generate"):
+                generated = self.generator.generate(question, useful)
+                answer_text = generated.text
+                generation = generated.as_dict()
+            else:
+                answer_text = self.generator(question, useful)
         else:
             statements = _select_statements(question, useful)
             answer_text = "根据课程资料中的相关原文：" + " ".join(statements)
-        return Answer(text=answer_text, sources=useful, grounded=True)
+        return Answer(
+            text=answer_text,
+            sources=useful,
+            grounded=True,
+            generation=generation,
+        )
 
 
 def _select_statements(question: str, results: List[SearchResult]) -> List[str]:
     candidates = []
     question_terms = set(_ngrams(question, 2))
+    definition_subject = _definition_subject(question)
     asks_for_explanation = any(word in question for word in ("什么", "哪些", "如何", "怎么", "区别"))
     selection_limit = (
         1
@@ -217,7 +259,19 @@ def _select_statements(question: str, results: List[SearchResult]) -> List[str]:
                 and any(cue in sentence for cue in ("是指", "包括", "分为", "通过", "区别在于"))
                 else 0
             )
-            candidates.append((overlap + answer_cue_bonus, result.score, sentence))
+            compact_sentence = re.sub(r"\s+", "", sentence)
+            definition_bonus = (
+                8
+                if definition_subject
+                and (
+                    f"{definition_subject}是" in compact_sentence
+                    or f"{definition_subject}，是" in compact_sentence
+                )
+                else 0
+            )
+            candidates.append(
+                (overlap + answer_cue_bonus + definition_bonus, result.score, sentence)
+            )
 
     candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
     selected: List[str] = []
@@ -227,6 +281,15 @@ def _select_statements(question: str, results: List[SearchResult]) -> List[str]:
         if len(selected) == selection_limit:
             break
     return selected
+
+
+def _definition_subject(question: str) -> Optional[str]:
+    compact = re.sub(r"[\s？?]+$", "", question)
+    for pattern in (r"^什么是(.+)$", r"^(.+?)(?:指的)?是什么$"):
+        match = re.match(pattern, compact)
+        if match:
+            return match.group(1).strip("，,。")
+    return None
 
 
 def _ngrams(text: str, size: int) -> List[str]:

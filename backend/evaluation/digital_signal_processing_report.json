@@ -1,0 +1,739 @@
+{
+  "mode": "retrieval",
+  "summary": {
+    "total": 33,
+    "answerable": 33,
+    "source_hit_rate": 1.0,
+    "page_hit_rate": 0.9091,
+    "retrieval_term_hit_rate": 0.8485,
+    "mean_reciprocal_rank": 0.6919
+  },
+  "results": [
+    {
+      "question": "数字信号处理的基本内容包括哪些？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        3,
+        1,
+        4,
+        33,
+        4
+      ]
+    },
+    {
+      "question": "数字信号处理软硬件结合处理方法有什么特点？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        3,
+        4,
+        1,
+        4,
+        33
+      ]
+    },
+    {
+      "question": "数字系统为什么更便于实现纠错、加密与解密？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        4,
+        3,
+        4,
+        3,
+        36
+      ]
+    },
+    {
+      "question": "时域离散信号可以通过什么方式由数字信号得到？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        5,
+        17,
+        2,
+        4,
+        1
+      ]
+    },
+    {
+      "question": "怎样判断一个单位脉冲响应对应的系统是否因果？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": false,
+      "retrieval_term_hit": false,
+      "matched_rank": null,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        36,
+        22,
+        6,
+        36,
+        25
+      ]
+    },
+    {
+      "question": "请阐述系统的因果性和稳定性。",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 4,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        10,
+        36,
+        36,
+        6,
+        9
+      ]
+    },
+    {
+      "question": "时域离散信号傅里叶变换存在的条件是什么？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        9,
+        5,
+        2,
+        10,
+        13
+      ]
+    },
+    {
+      "question": "周期信号的傅里叶级数和傅里叶变换在资料哪一节？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        9,
+        10,
+        11,
+        12,
+        13
+      ]
+    },
+    {
+      "question": "时域离散信号和系统分析可以使用哪两种数学工具？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 5,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        2,
+        5,
+        6,
+        17,
+        10
+      ]
+    },
+    {
+      "question": "DFT 的中文全称是什么？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        13,
+        13,
+        13,
+        2,
+        2
+      ]
+    },
+    {
+      "question": "序列的 N 点 DFT 与 Z 变换有什么关系？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        13,
+        9,
+        13,
+        10,
+        13
+      ]
+    },
+    {
+      "question": "频域采样定理对采样点数 N 有什么要求？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": false,
+      "retrieval_term_hit": false,
+      "matched_rank": null,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        17,
+        18,
+        30,
+        25,
+        36
+      ]
+    },
+    {
+      "question": "时域采样定理包含哪些内容？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        17,
+        36,
+        36,
+        35,
+        17
+      ]
+    },
+    {
+      "question": "用 DFT 或 FFT 分析模拟信号频谱要选择哪些参数？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        17,
+        17,
+        13,
+        33,
+        18
+      ]
+    },
+    {
+      "question": "采样频率不足时会出现什么现象？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": false,
+      "matched_rank": 5,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        8,
+        12,
+        28,
+        37,
+        18
+      ]
+    },
+    {
+      "question": "自相关函数表示什么？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        19,
+        19,
+        19,
+        20,
+        2
+      ]
+    },
+    {
+      "question": "周期为 N 的周期信号，其自相关函数周期是什么？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        19,
+        19,
+        19,
+        20,
+        27
+      ]
+    },
+    {
+      "question": "互相关函数是否一定是偶函数？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        19,
+        19,
+        19,
+        2,
+        10
+      ]
+    },
+    {
+      "question": "数字滤波器可以完成哪些功能？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        21,
+        21,
+        22,
+        22,
+        36
+      ]
+    },
+    {
+      "question": "数字滤波器分为哪两类？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        21,
+        22,
+        21,
+        36,
+        22
+      ]
+    },
+    {
+      "question": "巴特沃思滤波器的特性由哪些参数决定？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 2,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        22,
+        21,
+        22,
+        27,
+        23
+      ]
+    },
+    {
+      "question": "FIR 数字滤波器为什么适合避免相位失真？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": false,
+      "matched_rank": 5,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        22,
+        21,
+        36,
+        22,
+        25
+      ]
+    },
+    {
+      "question": "典型的窗函数有哪些？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 5,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        37,
+        26,
+        26,
+        5,
+        25
+      ]
+    },
+    {
+      "question": "FIRDF 与 IIRDF 有什么区别？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        26,
+        25,
+        25,
+        21,
+        27
+      ]
+    },
+    {
+      "question": "数字滤波器可以由哪些数字电路构成？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": false,
+      "retrieval_term_hit": true,
+      "matched_rank": null,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        22,
+        21,
+        22,
+        21,
+        22
+      ]
+    },
+    {
+      "question": "FIR 的网络结构是否包含递归结构？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        29,
+        29,
+        26,
+        32,
+        34
+      ]
+    },
+    {
+      "question": "二进制编码位数减小时量化误差如何变化？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 2,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        8,
+        29,
+        9,
+        35,
+        36
+      ]
+    },
+    {
+      "question": "双音多频信号 DTMF 有什么特点？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        33,
+        37,
+        33,
+        34,
+        33
+      ]
+    },
+    {
+      "question": "修改音乐不同频段时需要使用什么？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 5,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        25,
+        27,
+        26,
+        26,
+        33
+      ]
+    },
+    {
+      "question": "用 DFT 检测 DTMF 单频信号时是否存在频率检测误差？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": false,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        34,
+        33,
+        17,
+        37,
+        33
+      ]
+    },
+    {
+      "question": "什么是稳定系统？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 1,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        35,
+        3,
+        28,
+        4,
+        17
+      ]
+    },
+    {
+      "question": "哪些 MATLAB 函数可以设计 IIR 数字滤波器？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 3,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        22,
+        36,
+        35,
+        22,
+        21
+      ]
+    },
+    {
+      "question": "哪些窗函数可以用于窗函数法设计 FIR 滤波器？",
+      "answerable": true,
+      "source_hit": true,
+      "page_hit": true,
+      "retrieval_term_hit": true,
+      "matched_rank": 4,
+      "returned_sources": [
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf",
+        "《数字信号处理》网络课程试题 (2022版).pdf"
+      ],
+      "returned_pages": [
+        25,
+        37,
+        25,
+        35,
+        26
+      ]
+    }
+  ]
+}
