@@ -1,0 +1,40 @@
+{
+  "course_id": "digital_signal_processing",
+  "case_count": 33,
+  "top_k": 5,
+  "providers": [
+    {
+      "name": "hash",
+      "provider": "hash",
+      "model": "character-hash-2-4gram",
+      "dimensions": 1024,
+      "indexing_ms": 813,
+      "chunks": 146,
+      "summary": {
+        "total": 33,
+        "answerable": 33,
+        "source_hit_rate": 1.0,
+        "page_hit_rate": 0.8182,
+        "retrieval_term_hit_rate": 0.8182,
+        "mean_reciprocal_rank": 0.6778
+      }
+    },
+    {
+      "name": "huggingface",
+      "provider": "huggingface",
+      "model": "BAAI/bge-small-zh-v1.5",
+      "dimensions": 512,
+      "indexing_ms": 3792,
+      "chunks": 146,
+      "summary": {
+        "total": 33,
+        "answerable": 33,
+        "source_hit_rate": 1.0,
+        "page_hit_rate": 0.8788,
+        "retrieval_term_hit_rate": 0.8182,
+        "mean_reciprocal_rank": 0.6712
+      }
+    }
+  ],
+  "errors": []
+}

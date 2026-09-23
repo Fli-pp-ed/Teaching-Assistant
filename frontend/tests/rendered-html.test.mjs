@@ -42,13 +42,29 @@ test("server-renders the course RAG workspace", async () => {
 });
 
 test("removes starter assets and configures the production shell", async () => {
-  const [page, layout, packageJson] = await Promise.all([
+  const [page, assistant, layout, packageJson] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/CourseAssistant.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
     readFile(new URL("../package.json", import.meta.url), "utf8"),
   ]);
 
   assert.match(page, /CourseAssistant/);
+  assert.match(assistant, /打开原文/);
+  assert.match(assistant, /sourceDocumentUrl/);
+  assert.match(assistant, /资料管理/);
+  assert.match(assistant, /重新解析/);
+  assert.match(assistant, /method: "DELETE"/);
+  assert.match(assistant, /管理员登录/);
+  assert.match(assistant, /documents\/async/);
+  assert.match(assistant, /task-progress/);
+  assert.match(assistant, /reviewDocument/);
+  assert.match(assistant, /用户登录/);
+  assert.match(assistant, /公式/);
+  assert.match(assistant, /图表/);
+  assert.match(assistant, /LangChain Agent/);
+  assert.match(assistant, /自主复习计划/);
+  assert.match(assistant, /查看公式\/图表/);
   assert.match(layout, /课程智答/);
   assert.match(layout, /openGraph/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);

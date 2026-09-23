@@ -27,10 +27,14 @@ def clear_model_env(monkeypatch):
         monkeypatch.delenv(name, raising=False)
 
 
-def test_default_generation_provider_is_remote_and_reports_missing_config(monkeypatch):
+def test_default_generation_provider_is_remote_and_reports_missing_config(
+    monkeypatch, tmp_path
+):
     clear_model_env(monkeypatch)
 
-    status = get_generation_status()
+    status = get_generation_status(
+        environment={}, env_file=tmp_path / "missing.env"
+    )
 
     assert status == {
         "provider": "remote",
@@ -50,6 +54,47 @@ def test_remote_api_generator_requires_url_key_and_model(monkeypatch):
 
     assert generator.provider == "remote"
     assert generator.model == "course-model"
+
+
+def test_generator_loads_backend_dotenv_without_overriding_process_env(tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "LLM_PROVIDER=remote\n"
+        "LLM_API_URL=https://dotenv.test/v1/chat/completions\n"
+        "LLM_API_KEY=dotenv-secret\n"
+        "LLM_MODEL=dotenv-model\n",
+        encoding="utf-8",
+    )
+
+    generator = resolve_generator(environment={}, env_file=env_file)
+    overridden = resolve_generator(
+        environment={
+            "LLM_PROVIDER": "remote",
+            "LLM_API_URL": "https://process.test/v1/chat/completions",
+            "LLM_API_KEY": "process-secret",
+            "LLM_MODEL": "process-model",
+        },
+        env_file=env_file,
+    )
+
+    assert generator.api_url == "https://dotenv.test/v1/chat/completions"
+    assert generator.model == "dotenv-model"
+    assert overridden.api_url == "https://process.test/v1/chat/completions"
+    assert overridden.model == "process-model"
+
+
+def test_example_placeholders_are_not_reported_as_configured(tmp_path):
+    generator = resolve_generator(
+        environment={
+            "LLM_PROVIDER": "remote",
+            "LLM_API_URL": "https://your-provider.example/v1/chat/completions",
+            "LLM_API_KEY": "replace-with-your-api-key",
+            "LLM_MODEL": "your-model-name",
+        },
+        env_file=tmp_path / "missing.env",
+    )
+
+    assert generator is None
 
 
 def test_local_provider_keeps_openai_compatible_extension_point(monkeypatch):

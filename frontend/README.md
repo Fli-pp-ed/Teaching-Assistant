@@ -7,14 +7,14 @@
 先在另一个终端启动 FastAPI：
 
 ```powershell
-cd "C:\Users\Max\OneDrive\Documents\RAG\backend"
+cd "D:\RAG\backend"
 ..\.venv\Scripts\python.exe -m uvicorn app.api:app --reload
 ```
 
 再启动网页：
 
 ```powershell
-cd "C:\Users\Max\OneDrive\Documents\RAG\frontend"
+cd "D:\RAG\frontend"
 npm.cmd run dev
 ```
 
@@ -27,7 +27,7 @@ npm.cmd run dev
 - 文件名、页码、相关度和原文依据；
 - 无依据回答提示；
 - PDF/TXT/Markdown 上传；
-- FAISS 索引重建；
+- FAISS 索引重建；5
 - 后端在线状态；
 - 桌面和移动端响应式布局。
 

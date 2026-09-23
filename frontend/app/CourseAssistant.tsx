@@ -26,6 +26,36 @@ type Source = {
   page: number;
   excerpt: string;
   score: number;
+  formula_count?: number;
+  chart_count?: number;
+  visual_elements?: string[];
+};
+
+type FormulaStructure = {
+  original: string;
+  latex: string;
+  mathml: string;
+  variables: string[];
+  confidence: number;
+};
+
+type ChartSemantic = {
+  type: string;
+  title: string;
+  categories: string[];
+  series: { name: string; values: number[]; trend: string; min: number | null; max: number | null }[];
+  summary: string;
+};
+
+type VisualPage = {
+  file_name: string;
+  page: number;
+  formula_count: number;
+  chart_count: number;
+  visual_elements: string[];
+  formulas: FormulaStructure[];
+  charts: ChartSemantic[];
+  excerpt: string;
 };
 
 type Message = {
@@ -82,6 +112,54 @@ type GenerationStatus = {
   mode: "api";
 };
 
+type OCRStatus = {
+  enabled: boolean;
+  configured: boolean;
+  provider: "remote" | "local";
+  model: string | null;
+};
+
+type CourseDocument = {
+  file_name: string;
+  type: string;
+  size: number;
+  modified_at: string;
+  pages: number;
+  chunks: number;
+  ocr_pages: number;
+  pending_ocr_pages: number;
+  status: "pending" | "outdated" | "indexed";
+  indexed: boolean;
+  indexed_at: string | null;
+  review_status: "pending" | "approved" | "rejected";
+  formula_count: number;
+  chart_count: number;
+  visual_elements: string[];
+};
+
+type AdminStatus = {
+  configured: boolean;
+  username: string;
+};
+
+type BackgroundTask = {
+  id: string;
+  kind: string;
+  status: "queued" | "running" | "completed" | "failed";
+  progress: number;
+  message: string;
+  result: Course | null;
+  error: string | null;
+};
+
+type ReviewPlan = {
+  id: string;
+  goal: string;
+  days: number;
+  daily_minutes: number;
+  items: { day: number; review_date: string; topic: string; activity: string; minutes: number; status: string }[];
+};
+
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
   "http://127.0.0.1:8000";
@@ -101,6 +179,33 @@ function sourceLocation(source: Source) {
   return `第 ${source.page} ${unit}`;
 }
 
+function previewToken() {
+  return typeof window === "undefined"
+    ? ""
+    : window.sessionStorage.getItem("course-rag-admin-token") ?? "";
+}
+
+function sourceDocumentUrl(courseId: string, source: Source) {
+  const base = `${API_URL}/api/courses/${encodeURIComponent(courseId)}/documents/${encodeURIComponent(source.file_name)}`;
+  const token = previewToken();
+  const query = token ? `?access_token=${encodeURIComponent(token)}` : "";
+  return source.file_name.toLowerCase().endsWith(".pdf")
+    ? `${base}${query}#page=${source.page}`
+    : `${base}${query}`;
+}
+
+function documentUrl(courseId: string, fileName: string) {
+  const token = previewToken();
+  const query = token ? `?access_token=${encodeURIComponent(token)}` : "";
+  return `${API_URL}/api/courses/${encodeURIComponent(courseId)}/documents/${encodeURIComponent(fileName)}${query}`;
+}
+
+function formatFileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
 export function CourseAssistant() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [courseId, setCourseId] = useState("");
@@ -116,8 +221,23 @@ export function CourseAssistant() {
     "loading",
   );
   const [generation, setGeneration] = useState<GenerationStatus | null>(null);
+  const [ocr, setOcr] = useState<OCRStatus | null>(null);
+  const [documents, setDocuments] = useState<CourseDocument[]>([]);
+  const [visualDetails, setVisualDetails] = useState<Record<string, VisualPage[]>>({});
+  const [expandedVisual, setExpandedVisual] = useState<string | null>(null);
+  const [documentAction, setDocumentAction] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [adminStatus, setAdminStatus] = useState<AdminStatus | null>(null);
+  const [adminToken, setAdminToken] = useState("");
+  const [sessionRole, setSessionRole] = useState("");
+  const [adminUsername, setAdminUsername] = useState("admin");
+  const [adminPassword, setAdminPassword] = useState("");
+  const [activeTask, setActiveTask] = useState<BackgroundTask | null>(null);
   const [showCourseForm, setShowCourseForm] = useState(false);
+  const [agentMode, setAgentMode] = useState(false);
+  const [reviewPlan, setReviewPlan] = useState<ReviewPlan | null>(null);
+  const [planTopicInput, setPlanTopicInput] = useState("");
+  const [planLoading, setPlanLoading] = useState(false);
   const [courseDraft, setCourseDraft] = useState<CourseDraft>({
     id: "",
     name: "",
@@ -149,25 +269,43 @@ export function CourseAssistant() {
       ),
     [courses, semesterFilter, teacherFilter],
   );
+  const canWrite = !adminStatus?.configured || ["admin", "teacher"].includes(sessionRole);
+  const canReview = !adminStatus?.configured || ["admin", "teacher", "reviewer"].includes(sessionRole);
+  const canCreateCourse = !adminStatus?.configured || sessionRole === "admin";
+  const adminHeaders = useCallback(
+    (json = false) => {
+      const headers: Record<string, string> = {};
+      if (json) headers["Content-Type"] = "application/json";
+      if (adminToken) headers.Authorization = `Bearer ${adminToken}`;
+      return headers;
+    },
+    [adminToken],
+  );
 
   const loadCourses = useCallback(async (preferredCourse?: string) => {
     try {
-      const [healthResponse, coursesResponse] = await Promise.all([
+      const [healthResponse, coursesResponse, adminResponse] = await Promise.all([
         fetch(`${API_URL}/api/health`),
         fetch(`${API_URL}/api/courses`),
+        fetch(`${API_URL}/api/admin/status`),
       ]);
-      if (!healthResponse.ok || !coursesResponse.ok) {
+      if (!healthResponse.ok || !coursesResponse.ok || !adminResponse.ok) {
         throw new Error("课程服务加载失败");
       }
       const health = await healthResponse.json();
       const data: Course[] = await coursesResponse.json();
+      const admin: AdminStatus = await adminResponse.json();
       setGeneration(health.generation);
+      setOcr(health.ocr ?? null);
       setCourses(data);
+      setAdminStatus(admin);
+      setAdminUsername(admin.username);
       setCourseId((current) => preferredCourse || current || data[0]?.id || "");
       setApiStatus("online");
     } catch {
       setApiStatus("offline");
       setGeneration(null);
+      setOcr(null);
     }
   }, []);
 
@@ -175,15 +313,44 @@ export function CourseAssistant() {
     try {
       const response = await fetch(
         `${API_URL}/api/conversations?course_id=${encodeURIComponent(currentCourse)}`,
+        { headers: adminHeaders() },
       );
       if (!response.ok) throw new Error("会话历史加载失败");
       setConversations(await response.json());
     } catch {
       setConversations([]);
     }
-  }, []);
+  }, [adminHeaders]);
+
+  const loadDocuments = useCallback(async (currentCourse: string) => {
+    try {
+      const response = await fetch(
+        `${API_URL}/api/courses/${encodeURIComponent(currentCourse)}/documents`,
+        { headers: adminHeaders() },
+      );
+      if (!response.ok) throw new Error("资料列表加载失败");
+      setDocuments(await response.json());
+    } catch {
+      setDocuments([]);
+    }
+  }, [adminHeaders]);
+
+  const loadReviewPlan = useCallback(async (currentCourse: string) => {
+    try {
+      const response = await fetch(
+        `${API_URL}/api/courses/${encodeURIComponent(currentCourse)}/review-plan`,
+        { headers: adminHeaders() },
+      );
+      if (!response.ok) throw new Error("复习计划加载失败");
+      setReviewPlan(await response.json());
+    } catch {
+      setReviewPlan(null);
+    }
+  }, [adminHeaders]);
 
   useEffect(() => {
+    setAdminToken(window.sessionStorage.getItem("course-rag-admin-token") ?? "");
+    setSessionRole(window.sessionStorage.getItem("course-rag-admin-role") ?? "");
     loadCourses();
   }, [loadCourses]);
 
@@ -192,12 +359,21 @@ export function CourseAssistant() {
   }, [messages, loading]);
 
   useEffect(() => {
-    if (courseId) loadConversations(courseId);
-  }, [courseId, loadConversations]);
+    if (courseId) {
+      loadConversations(courseId);
+      loadDocuments(courseId);
+      loadReviewPlan(courseId);
+    } else {
+      setDocuments([]);
+      setReviewPlan(null);
+    }
+  }, [courseId, loadConversations, loadDocuments, loadReviewPlan]);
 
   async function openConversation(identifier: string) {
     try {
-      const response = await fetch(`${API_URL}/api/conversations/${identifier}`);
+      const response = await fetch(`${API_URL}/api/conversations/${identifier}`, {
+        headers: adminHeaders(),
+      });
       if (!response.ok) throw new Error("会话读取失败");
       const data = await response.json();
       setConversationId(identifier);
@@ -225,9 +401,107 @@ export function CourseAssistant() {
     setNotice("");
   }
 
+  async function inspectVisuals(fileName: string) {
+    if (!courseId) return;
+    if (expandedVisual === fileName) {
+      setExpandedVisual(null);
+      return;
+    }
+    setExpandedVisual(fileName);
+    if (visualDetails[fileName]) return;
+    try {
+      const response = await fetch(
+        `${API_URL}/api/courses/${encodeURIComponent(courseId)}/documents/${encodeURIComponent(fileName)}/visuals`,
+        { headers: adminHeaders() },
+      );
+      if (!response.ok) throw new Error("视觉解析结果读取失败");
+      const data: VisualPage[] = await response.json();
+      setVisualDetails((current) => ({ ...current, [fileName]: data }));
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "视觉解析结果读取失败");
+    }
+  }
+
+  async function createReviewPlan() {
+    if (!courseId || planLoading) return;
+    setPlanLoading(true);
+    try {
+      const topics = planTopicInput
+        .split(/[，,\n]/)
+        .map((topic) => topic.trim())
+        .filter(Boolean);
+      const response = await fetch(
+        `${API_URL}/api/courses/${encodeURIComponent(courseId)}/review-plan`,
+        {
+          method: "POST",
+          headers: adminHeaders(true),
+          body: JSON.stringify({
+            goal: "完成本阶段课程复习",
+            topics,
+            days: 7,
+            daily_minutes: 30,
+          }),
+        },
+      );
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.detail ?? "复习计划生成失败");
+      setReviewPlan(data);
+      setNotice("已根据课程与学习进度生成复习计划。");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "复习计划生成失败");
+    } finally {
+      setPlanLoading(false);
+    }
+  }
+
+  async function askAgent(content: string) {
+    const userMessage: Message = { id: createId(), role: "user", content };
+    const agentMessageId = `agent-${createId()}`;
+    setMessages((current) => [
+      ...current,
+      userMessage,
+      { id: agentMessageId, role: "assistant", content: "", grounded: false, sources: [] },
+    ]);
+    setQuestion("");
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/agent/run`, {
+        method: "POST",
+        headers: adminHeaders(true),
+        body: JSON.stringify({ course_id: courseId, message: content }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.detail ?? "Agent 执行失败");
+      const toolNote = data.tools_used?.length
+        ? `\n\n已自主调用：${data.tools_used.map((tool: { name: string }) => tool.name).join("、")}`
+        : "";
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === agentMessageId
+            ? { ...message, content: `${data.answer}${toolNote}`, grounded: data.tools_used?.some((tool: { name: string }) => tool.name === "search_course_materials") }
+            : message,
+        ),
+      );
+    } catch (error) {
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === agentMessageId
+            ? { ...message, content: error instanceof Error ? `Agent 执行失败：${error.message}` : "Agent 执行失败。" }
+            : message,
+        ),
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function ask(rawQuestion?: string) {
     const content = (rawQuestion ?? question).trim();
     if (!content || !courseId || loading) return;
+    if (agentMode) {
+      await askAgent(content);
+      return;
+    }
 
     const userMessage: Message = {
       id: createId(),
@@ -254,7 +528,7 @@ export function CourseAssistant() {
     try {
       const response = await fetch(`${API_URL}/api/chat/stream`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: adminHeaders(true),
         body: JSON.stringify({
           course_id: courseId,
           question: content,
@@ -352,7 +626,7 @@ export function CourseAssistant() {
     try {
       const response = await fetch(`${API_URL}/api/feedback`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: adminHeaders(true),
         body: JSON.stringify({ message_id: messageId, rating }),
       });
       if (!response.ok) throw new Error("反馈保存失败");
@@ -366,13 +640,55 @@ export function CourseAssistant() {
     }
   }
 
+  async function loginAdmin(event: FormEvent) {
+    event.preventDefault();
+    setNotice("");
+    try {
+      const response = await fetch(`${API_URL}/api/admin/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: adminUsername, password: adminPassword }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.detail ?? "管理员登录失败");
+      window.sessionStorage.setItem("course-rag-admin-token", data.access_token);
+      setAdminToken(data.access_token);
+      setSessionRole(data.role ?? "student");
+      window.sessionStorage.setItem("course-rag-admin-role", data.role ?? "student");
+      setAdminPassword("");
+      setNotice("管理员已登录，可以维护课程资料。");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "管理员登录失败");
+    }
+  }
+
+  async function waitForTask(task: BackgroundTask) {
+    setActiveTask(task);
+    let current = task;
+    for (let attempt = 0; attempt < 600; attempt += 1) {
+      if (current.status === "completed") return current;
+      if (current.status === "failed") {
+        throw new Error(current.error ?? "后台任务失败");
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 500));
+      const response = await fetch(`${API_URL}/api/tasks/${current.id}`, {
+        headers: adminHeaders(),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.detail ?? "任务状态读取失败");
+      current = data;
+      setActiveTask(current);
+    }
+    throw new Error("后台任务处理超时，请稍后刷新查看");
+  }
+
   async function createCourse(event: FormEvent) {
     event.preventDefault();
     setNotice("");
     try {
       const response = await fetch(`${API_URL}/api/courses`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: adminHeaders(true),
         body: JSON.stringify(courseDraft),
       });
       const data = await response.json().catch(() => null);
@@ -409,13 +725,14 @@ export function CourseAssistant() {
     form.append("file", file);
     try {
       const response = await fetch(
-        `${API_URL}/api/courses/${courseId}/documents`,
-        { method: "POST", body: form },
+        `${API_URL}/api/courses/${courseId}/documents/async`,
+        { method: "POST", headers: adminHeaders(), body: form },
       );
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.detail ?? "上传失败");
-      await loadCourses(courseId);
-      setNotice(`“${file.name}”已入库，FAISS 索引已更新。`);
+      await waitForTask(data);
+      await Promise.all([loadCourses(courseId), loadDocuments(courseId)]);
+      setNotice(`“${file.name}”已上传、解析并更新 FAISS 索引，等待审核。`);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "资料上传失败。");
     } finally {
@@ -430,17 +747,86 @@ export function CourseAssistant() {
     setNotice("");
     try {
       const response = await fetch(
-        `${API_URL}/api/courses/${courseId}/reindex`,
-        { method: "POST" },
+        `${API_URL}/api/courses/${courseId}/reindex/async`,
+        { method: "POST", headers: adminHeaders() },
       );
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.detail ?? "索引重建失败");
-      await loadCourses(courseId);
+      await waitForTask(data);
+      await Promise.all([loadCourses(courseId), loadDocuments(courseId)]);
       setNotice("LlamaIndex + FAISS 索引已重新建立。");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "索引重建失败。");
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function reindexDocument(fileName: string) {
+    if (!courseId || documentAction) return;
+    setDocumentAction(fileName);
+    setNotice("");
+    try {
+      const response = await fetch(
+        `${documentUrl(courseId, fileName)}/reindex/async`,
+        { method: "POST", headers: adminHeaders() },
+      );
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.detail ?? "资料重新解析失败");
+      await waitForTask(data);
+      await Promise.all([loadCourses(courseId), loadDocuments(courseId)]);
+      setNotice(`“${fileName}”已重新解析并更新索引。`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "资料重新解析失败。");
+    } finally {
+      setDocumentAction(null);
+    }
+  }
+
+  async function deleteDocument(fileName: string) {
+    if (!courseId || documentAction) return;
+    if (!window.confirm(`确定删除“${fileName}”吗？删除后将自动重建课程索引。`)) {
+      return;
+    }
+    setDocumentAction(fileName);
+    setNotice("");
+    try {
+      const response = await fetch(documentUrl(courseId, fileName), {
+        method: "DELETE",
+        headers: adminHeaders(),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.detail ?? "资料删除失败");
+      await Promise.all([loadCourses(courseId), loadDocuments(courseId)]);
+      setNotice(`“${fileName}”已删除，课程索引已更新。`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "资料删除失败。");
+    } finally {
+      setDocumentAction(null);
+    }
+  }
+
+  async function reviewDocument(
+    fileName: string,
+    status: "approved" | "rejected",
+  ) {
+    if (!courseId || documentAction) return;
+    setDocumentAction(fileName);
+    setNotice("");
+    try {
+      const response = await fetch(`${documentUrl(courseId, fileName)}/review`, {
+        method: "PATCH",
+        headers: adminHeaders(true),
+        body: JSON.stringify({ status }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.detail ?? "资料审核失败");
+      await loadDocuments(courseId);
+      setNotice(`“${fileName}”已${status === "approved" ? "通过" : "驳回"}审核。`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "资料审核失败");
+    } finally {
+      setDocumentAction(null);
     }
   }
 
@@ -543,6 +929,43 @@ export function CourseAssistant() {
             </dl>
           </section>
 
+          {adminStatus?.configured && !adminToken ? (
+            <form className="admin-login" onSubmit={loginAdmin}>
+              <strong>用户登录</strong>
+              <input
+                aria-label="管理员用户名"
+                value={adminUsername}
+                onChange={(event) => setAdminUsername(event.target.value)}
+                autoComplete="username"
+              />
+              <input
+                aria-label="管理员密码"
+                type="password"
+                value={adminPassword}
+                onChange={(event) => setAdminPassword(event.target.value)}
+                autoComplete="current-password"
+                placeholder="密码"
+                required
+              />
+              <button type="submit">登录</button>
+            </form>
+          ) : adminStatus?.configured ? (
+            <div className="admin-session">
+              <span>已登录：{sessionRole}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  window.sessionStorage.removeItem("course-rag-admin-token");
+                  window.sessionStorage.removeItem("course-rag-admin-role");
+                  setAdminToken("");
+                  setSessionRole("");
+                }}
+              >
+                退出
+              </button>
+            </div>
+          ) : null}
+
           <div className="knowledge-actions">
             <input
               ref={fileInput}
@@ -555,7 +978,7 @@ export function CourseAssistant() {
               className="primary-action"
               type="button"
               onClick={() => fileInput.current?.click()}
-              disabled={!courseId || uploading || apiStatus !== "online"}
+              disabled={!courseId || uploading || apiStatus !== "online" || !canWrite}
             >
               <span aria-hidden="true">＋</span>
               {uploading ? "正在处理资料" : "添加课程资料"}
@@ -564,7 +987,7 @@ export function CourseAssistant() {
               className="secondary-action"
               type="button"
               onClick={rebuildIndex}
-              disabled={!courseId || uploading || apiStatus !== "online"}
+              disabled={!courseId || uploading || apiStatus !== "online" || !canWrite}
             >
               重新建立索引
             </button>
@@ -573,6 +996,7 @@ export function CourseAssistant() {
             className="course-create-toggle"
             type="button"
             onClick={() => setShowCourseForm((current) => !current)}
+            disabled={!canCreateCourse}
           >
             {showCourseForm ? "收起课程表单" : "＋ 新建课程知识库"}
           </button>
@@ -589,6 +1013,161 @@ export function CourseAssistant() {
             </form>
           )}
           {notice && <p className="notice">{notice}</p>}
+          {activeTask && (
+            <div className="task-progress" aria-live="polite">
+              <div>
+                <strong>{activeTask.message}</strong>
+                <span>{activeTask.progress}%</span>
+              </div>
+              <progress max="100" value={activeTask.progress} />
+            </div>
+          )}
+
+          <section className="document-panel" aria-label="课程资料管理">
+            <div className="document-heading">
+              <strong>资料管理</strong>
+              <span>{documents.length} 份</span>
+            </div>
+            {!documents.length ? (
+              <p className="document-empty">当前课程还没有资料</p>
+            ) : (
+              <div className="document-list">
+                {documents.map((document) => (
+                  <article className="document-item" key={document.file_name}>
+                    <div className="document-title">
+                      <a
+                        href={documentUrl(courseId, document.file_name)}
+                        target="_blank"
+                        rel="noreferrer"
+                        title={document.file_name}
+                      >
+                        {document.file_name}
+                      </a>
+                      <span className={`document-status ${document.status}`}>
+                        {document.status === "indexed"
+                          ? "已索引"
+                          : document.status === "outdated"
+                            ? "需要更新"
+                            : "等待索引"}
+                      </span>
+                    </div>
+                    <p>
+                      {formatFileSize(document.size)} · {document.pages} 页/张 · {document.chunks} 片段
+                    </p>
+                    {(document.formula_count > 0 || document.chart_count > 0) && (
+                      <p className="document-visuals">
+                        {document.formula_count > 0 ? `公式 ${document.formula_count} 个` : ""}
+                        {document.formula_count > 0 && document.chart_count > 0 ? " · " : ""}
+                        {document.chart_count > 0 ? `图表 ${document.chart_count} 个` : ""}
+                      </p>
+                    )}
+                    <p className={`review-status ${document.review_status}`}>
+                      审核：{document.review_status === "approved"
+                        ? "已通过"
+                        : document.review_status === "rejected"
+                          ? "已驳回"
+                          : "待审核"}
+                    </p>
+                    {(document.ocr_pages > 0 || document.pending_ocr_pages > 0) && (
+                      <p className="document-ocr">
+                        OCR {document.ocr_pages} 页
+                        {document.pending_ocr_pages > 0
+                          ? ` · ${document.pending_ocr_pages} 页待识别`
+                          : ""}
+                      </p>
+                    )}
+                    <div className="document-actions">
+                      {(document.formula_count > 0 || document.chart_count > 0) && (
+                        <button
+                          type="button"
+                          onClick={() => inspectVisuals(document.file_name)}
+                        >
+                          {expandedVisual === document.file_name ? "收起解析" : "查看公式/图表"}
+                        </button>
+                      )}
+                      {document.review_status !== "approved" && (
+                        <button
+                          type="button"
+                          onClick={() => reviewDocument(document.file_name, "approved")}
+                          disabled={documentAction !== null || !canReview}
+                        >
+                          通过
+                        </button>
+                      )}
+                      {document.review_status !== "rejected" && (
+                        <button
+                          type="button"
+                          onClick={() => reviewDocument(document.file_name, "rejected")}
+                          disabled={documentAction !== null || !canReview}
+                        >
+                          驳回
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => reindexDocument(document.file_name)}
+                        disabled={documentAction !== null || !canWrite}
+                      >
+                        {documentAction === document.file_name ? "处理中" : "重新解析"}
+                      </button>
+                      <button
+                        className="danger"
+                        type="button"
+                        onClick={() => deleteDocument(document.file_name)}
+                        disabled={documentAction !== null || !canWrite}
+                      >
+                        删除
+                      </button>
+                    </div>
+                    {expandedVisual === document.file_name && (
+                      <div className="visual-detail-list">
+                        {(visualDetails[document.file_name] ?? []).map((page) => (
+                          <div key={`${page.file_name}-${page.page}`} className="visual-detail-page">
+                            <strong>第 {page.page} 页/张</strong>
+                            {page.formulas.map((formula, index) => (
+                              <p key={`formula-${index}`}><span>公式</span> <code>{formula.latex}</code></p>
+                            ))}
+                            {page.charts.map((chart, index) => (
+                              <p key={`chart-${index}`}><span>图表</span> {chart.summary}</p>
+                            ))}
+                          </div>
+                        ))}
+                        {!visualDetails[document.file_name] && <p>正在读取结构化解析…</p>}
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="review-plan-panel" aria-label="自主复习计划">
+            <div className="document-heading">
+              <strong>自主复习计划</strong>
+              <span>{reviewPlan ? `${reviewPlan.days} 天` : "Agent"}</span>
+            </div>
+            <p className="review-plan-hint">输入需要重点复习的主题，Agent 会按掌握度安排间隔复习。</p>
+            <textarea
+              value={planTopicInput}
+              onChange={(event) => setPlanTopicInput(event.target.value)}
+              placeholder="例如：卷积，采样定理，傅里叶变换"
+              rows={2}
+            />
+            <button type="button" onClick={createReviewPlan} disabled={planLoading || !courseId}>
+              {planLoading ? "正在生成…" : "生成 7 天计划"}
+            </button>
+            {reviewPlan && (
+              <div className="review-plan-items">
+                {reviewPlan.items.slice(0, 7).map((item) => (
+                  <div key={`${item.day}-${item.topic}`}>
+                    <span>第 {item.day} 天 · {item.review_date}</span>
+                    <strong>{item.topic}</strong>
+                    <small>{item.activity} · {item.minutes} 分钟</small>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
 
           <section className="history-panel" aria-label="会话历史">
             <div className="history-heading">
@@ -621,6 +1200,9 @@ export function CourseAssistant() {
               <p>
                 文档切分 · FAISS 检索 · {generation?.provider === "local" ? "本地" : "远程"} API 生成
               </p>
+              <p>
+                图片 OCR · {ocr?.configured ? `${ocr.provider === "local" ? "本地" : "远程"} ${ocr.model}` : ocr?.enabled ? "配置不完整" : "按需启用"}
+              </p>
             </div>
           </div>
         </aside>
@@ -640,6 +1222,14 @@ export function CourseAssistant() {
                 清空对话
               </button>
             )}
+            <div className="assistant-mode" aria-label="回答模式">
+              <button type="button" className={!agentMode ? "active" : ""} onClick={() => setAgentMode(false)}>
+                RAG 问答
+              </button>
+              <button type="button" className={agentMode ? "active" : ""} onClick={() => setAgentMode(true)}>
+                LangChain Agent
+              </button>
+            </div>
           </div>
 
           <div className={`conversation ${messages.length ? "active" : ""}`}>
@@ -652,7 +1242,9 @@ export function CourseAssistant() {
                 <span className="eyebrow">从一条课程问题开始</span>
                 <h2>今天想弄懂什么？</h2>
                 <p>
-                  我会先检索课程知识库，再根据找到的原文回答。资料不足时，我会明确告诉你。
+                  {agentMode
+                    ? "Agent 会自主选择检索、公式/图表解析和复习计划工具，再给出带边界的建议。"
+                    : "我会先检索课程知识库，再根据找到的原文回答。资料不足时，我会明确告诉你。"}
                 </p>
                 <div className="suggestions">
                   {suggestions.map((suggestion) => (
@@ -713,11 +1305,22 @@ export function CourseAssistant() {
                                   <small>
                                     {sourceLocation(source)} · 相关度{" "}
                                     {Math.round(source.score * 100)}%
+                                    {source.visual_elements?.length
+                                      ? ` · ${source.visual_elements.includes("formula") ? "公式" : ""}${source.visual_elements.includes("formula") && source.visual_elements.includes("chart") ? "、" : ""}${source.visual_elements.includes("chart") ? "图表" : ""}`
+                                      : ""}
                                   </small>
                                 </span>
                                 <b aria-hidden="true">＋</b>
                               </summary>
                               <blockquote>{source.excerpt}</blockquote>
+                              <a
+                                className="source-open"
+                                href={sourceDocumentUrl(courseId, source)}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                打开原文
+                              </a>
                             </details>
                           ))}
                           {message.generation && (
@@ -784,6 +1387,8 @@ export function CourseAssistant() {
               placeholder={
                 apiStatus === "offline"
                   ? "请先启动后端服务…"
+                  : agentMode
+                    ? "让 Agent 检索资料、解析图表或安排复习…"
                   : !generation?.configured
                     ? "请先在后端配置大模型 API…"
                   : "输入课程问题，Enter 发送，Shift + Enter 换行"

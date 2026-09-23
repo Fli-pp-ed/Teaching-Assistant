@@ -1,5 +1,8 @@
+import os
 import re
 import json
+from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 from typing import Callable, Iterable, List, Optional
 
@@ -17,6 +20,7 @@ from llama_index.vector_stores.faiss import FaissVectorStore
 
 from .embeddings import CharacterHashEmbedding, EmbeddingRuntime, resolve_embedding
 from .models import Answer, Chunk, Page, SearchResult
+from .reranker import Reranker, resolve_reranker
 
 
 class CourseRAG:
@@ -30,6 +34,8 @@ class CourseRAG:
         embedding_runtime: Optional[EmbeddingRuntime] = None,
         chunk_size: int = 500,
         chunk_overlap: int = 80,
+        reranker: Optional[Reranker] = None,
+        rerank_candidates: Optional[int] = None,
     ):
         self.min_score = min_score
         self.generator = generator
@@ -57,6 +63,16 @@ class CourseRAG:
         self.embedding_dimensions = runtime.dimensions
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
+        self.reranker = reranker if reranker is not None else resolve_reranker()
+        self.reranker_provider = (
+            getattr(self.reranker, "provider", "none") if self.reranker else "none"
+        )
+        self.reranker_model = (
+            getattr(self.reranker, "model_name", None) if self.reranker else None
+        )
+        self.rerank_candidates = rerank_candidates or int(
+            os.getenv("RAG_RERANK_CANDIDATES", "12")
+        )
         self._index: Optional[VectorStoreIndex] = None
 
     @property
@@ -86,7 +102,7 @@ class CourseRAG:
         ]
         self._build_index(nodes)
 
-    def index_pages(self, pages: Iterable[Page]) -> None:
+    def index_pages(self, pages: Iterable[Page]) -> dict[str, int]:
         documents = []
         for page in pages:
             metadata = {
@@ -99,15 +115,24 @@ class CourseRAG:
                     text=page.text,
                     metadata=metadata,
                     excluded_embed_metadata_keys=list(metadata),
+                    excluded_llm_metadata_keys=[
+                        "formula_count",
+                        "chart_count",
+                        "visual_elements",
+                    ],
                 )
             )
         if not documents:
             raise ValueError("Cannot build an index without document pages")
-        splitter = SentenceSplitter(
+        splitter = SentenceSplitter(  #LlamaIndex的SentenceSplitter分词器
             chunk_size=self.chunk_size,
             chunk_overlap=self.chunk_overlap,
         )
-        self._build_index(splitter.get_nodes_from_documents(documents))
+        nodes = splitter.get_nodes_from_documents(documents)
+        self._build_index(nodes)
+        return dict(
+            Counter(str(node.metadata.get("source", "unknown")) for node in nodes)
+        )
 
     def _build_index(self, nodes: List[TextNode]) -> None:
         faiss_index = faiss.IndexFlatIP(self.embedding_dimensions)
@@ -126,7 +151,10 @@ class CourseRAG:
         if not question.strip():
             raise ValueError("Question cannot be empty")
 
-        retriever = self._index.as_retriever(similarity_top_k=max(1, top_k))
+        candidate_k = (
+            max(top_k, self.rerank_candidates) if self.reranker else max(1, top_k)
+        )
+        retriever = self._index.as_retriever(similarity_top_k=candidate_k)
         node_results = retriever.retrieve(question)
         results = []
         for node_result in node_results:
@@ -148,7 +176,22 @@ class CourseRAG:
                     score=float(node_result.score or 0.0),
                 )
             )
-        return results
+        if self.reranker:
+            candidates = [
+                SearchResult(
+                    chunk=replace(
+                        item.chunk,
+                        metadata={
+                            **item.chunk.metadata,
+                            "retrieval_score": f"{item.score:.6f}",
+                        },
+                    ),
+                    score=item.score,
+                )
+                for item in results
+            ]
+            return self.reranker.rerank(question, candidates, top_k)
+        return results[:top_k]
 
     def persist(self, persist_dir: Path) -> None:
         if self._index is None:

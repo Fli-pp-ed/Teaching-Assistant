@@ -28,13 +28,15 @@
 - 上传 PDF、PPTX、TXT、Markdown；
 - 查看课程资料数量和索引状态；
 - 手动重新建立索引。
+- 查看单份资料的页数、片段数、OCR 页数和解析时间；
+- 单独重新解析或删除课程资料。
 
 ## 3. 已实现范围
 
 - PDF、PPTX、TXT、Markdown 文本解析；
 - PDF 页码与 PPTX 幻灯片编号保留；
 - PPTX 标题、正文、表格和演讲者备注提取；
-- 图片型 PPTX 页面待 OCR 标记，旧版 `.ppt` 转换提示；
+- 图片型 PPTX、扫描 PDF 的可选远程视觉 OCR，旧版 `.ppt` 转换提示；
 - LlamaIndex `SentenceSplitter` 重叠切分；
 - 中文字符哈希稠密 Embedding；
 - LlamaIndex `VectorStoreIndex` 与 FAISS 检索；
@@ -50,12 +52,16 @@
 - 自动化测试和服务端渲染测试。
 - 每分钟模型 API 请求限制与每日 Token 预算；
 - 不依赖生成 API 的真实课程检索评测。
+- 自动读取 `backend/.env` 并识别未替换的示例占位值；
+- 从回答引用安全打开原始资料，PDF 定位到引用页。
+- 文档解析清单、外部修改检测与单文件状态管理；
+- 不覆盖生产索引的 Hash/BGE Embedding 对比实验。
 
 暂不纳入：
 
 - Agent、自主工具调用和复习计划；
 - 登录、生产级权限和多用户；
-- 扫描件、公式 OCR 和 PPT 图片内容理解；
+- 复杂公式结构化还原和 PPT 图表语义理解；
 - 新建课程和删除资料；
 - 云端 FastAPI、数据库及对象存储部署。
 

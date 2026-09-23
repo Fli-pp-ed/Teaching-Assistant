@@ -53,6 +53,7 @@ def evaluate_retrieval_cases(
         results.append(
             {
                 "question": case["question"],
+                "category": str(case.get("category", "general")),
                 "answerable": answerable,
                 "source_hit": source_hit,
                 "page_hit": page_hit,
@@ -72,6 +73,42 @@ def evaluate_retrieval_cases(
 
     def ratio(matches: float, denominator: int) -> float:
         return round(matches / denominator, 4) if denominator else 1.0
+
+    category_summary = {}
+    for category in sorted({result["category"] for result in results}):
+        category_results = [
+            result
+            for result in answerable_results
+            if result["category"] == category
+        ]
+        category_terms = [
+            result
+            for result in category_results
+            if result["retrieval_term_hit"] is not None
+        ]
+        category_summary[category] = {
+            "total": len(category_results),
+            "source_hit_rate": ratio(
+                sum(result["source_hit"] for result in category_results),
+                len(category_results),
+            ),
+            "page_hit_rate": ratio(
+                sum(result["page_hit"] for result in category_results),
+                len(category_results),
+            ),
+            "retrieval_term_hit_rate": ratio(
+                sum(result["retrieval_term_hit"] for result in category_terms),
+                len(category_terms),
+            ),
+            "mean_reciprocal_rank": ratio(
+                sum(
+                    1 / result["matched_rank"]
+                    for result in category_results
+                    if result["matched_rank"]
+                ),
+                len(category_results),
+            ),
+        }
 
     return {
         "mode": "retrieval",
@@ -99,6 +136,7 @@ def evaluate_retrieval_cases(
                 len(answerable_results),
             ),
         },
+        "category_summary": category_summary,
         "results": results,
     }
 

@@ -91,6 +91,13 @@ class ActivityStore:
                 "page": result.chunk.page,
                 "excerpt": result.chunk.text[:500],
                 "score": round(result.score, 4),
+                "formula_count": int(result.chunk.metadata.get("formula_count", "0")),
+                "chart_count": int(result.chunk.metadata.get("chart_count", "0")),
+                "visual_elements": [
+                    item
+                    for item in result.chunk.metadata.get("visual_elements", "").split(",")
+                    if item
+                ],
             }
             for result in answer.sources
         ]

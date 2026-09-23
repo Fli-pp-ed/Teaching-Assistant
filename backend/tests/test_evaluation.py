@@ -83,3 +83,21 @@ def test_retrieval_evaluation_runs_without_a_generation_model():
         "mean_reciprocal_rank": 1.0,
     }
     assert report["results"][0]["matched_rank"] == 1
+
+
+def test_retrieval_evaluation_breaks_metrics_down_by_question_category():
+    report = evaluate_retrieval_cases(
+        FakeService(),
+        course_id="ai_intro",
+        cases=[
+            {
+                "question": "监督学习使用什么数据？",
+                "category": "definition",
+                "expected_sources": ["chapter.pdf"],
+                "expected_pages": [3],
+            }
+        ],
+    )
+
+    assert report["results"][0]["category"] == "definition"
+    assert report["category_summary"]["definition"]["page_hit_rate"] == 1.0

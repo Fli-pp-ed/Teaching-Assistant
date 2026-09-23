@@ -5,7 +5,10 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Protocol
+
+from dotenv import dotenv_values
 
 from .models import SearchResult
 
@@ -229,8 +232,15 @@ class OpenAICompatibleGenerator:
 
 def resolve_generator(
     environment: Optional[Dict[str, str]] = None,
+    env_file: Optional[Path] = None,
 ) -> Optional[OpenAICompatibleGenerator]:
-    env = environment if environment is not None else os.environ
+    env = _runtime_environment(environment, env_file)
+    return _resolve_generator_from_env(env)
+
+
+def _resolve_generator_from_env(
+    env: Dict[str, str],
+) -> Optional[OpenAICompatibleGenerator]:
     provider = env.get("LLM_PROVIDER", "remote").strip().lower()
     timeout = int(env.get("LLM_TIMEOUT_SECONDS", "45"))
     max_retries = int(env.get("LLM_MAX_RETRIES", "2"))
@@ -239,7 +249,9 @@ def resolve_generator(
         api_url = env.get("LLM_API_URL", "").strip()
         api_key = env.get("LLM_API_KEY", "").strip()
         model = env.get("LLM_MODEL", "").strip()
-        if not all((api_url, api_key, model)):
+        if not all((api_url, api_key, model)) or any(
+            _is_placeholder(value) for value in (api_url, api_key, model)
+        ):
             return None
         return OpenAICompatibleGenerator(
             api_url=api_url,
@@ -271,9 +283,15 @@ def resolve_generator(
 def get_generation_status(
     generator: Optional[Generator] = None,
     environment: Optional[Dict[str, str]] = None,
+    env_file: Optional[Path] = None,
+    resolve_if_missing: bool = True,
 ) -> dict:
-    env = environment if environment is not None else os.environ
-    resolved = generator if generator is not None else resolve_generator(env)
+    env = _runtime_environment(environment, env_file)
+    resolved = (
+        generator
+        if generator is not None
+        else (_resolve_generator_from_env(env) if resolve_if_missing else None)
+    )
     provider = (
         resolved.provider
         if resolved is not None
@@ -285,6 +303,33 @@ def get_generation_status(
         "model": resolved.model if resolved is not None else None,
         "mode": "api",
     }
+
+
+def _runtime_environment(
+    environment: Optional[Dict[str, str]], env_file: Optional[Path]
+) -> Dict[str, str]:
+    explicit = dict(environment if environment is not None else os.environ)
+    path = (
+        Path(env_file)
+        if env_file is not None
+        else Path(__file__).resolve().parent.parent / ".env"
+    )
+    if path.is_file():
+        file_values = {
+            key: str(value)
+            for key, value in dotenv_values(path).items()
+            if value is not None
+        }
+        return {**file_values, **explicit}
+    return explicit
+
+
+def _is_placeholder(value: str) -> bool:
+    lowered = value.lower()
+    return any(
+        marker in lowered
+        for marker in ("your-provider", "replace-with", "your-model", "你的")
+    )
 
 
 def _optional_int(value: object) -> Optional[int]:

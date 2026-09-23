@@ -41,5 +41,20 @@
 
   {"question": "什么是稳定系统？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [35], "expected_terms": ["有界输入、有界输出"]},
   {"question": "哪些 MATLAB 函数可以设计 IIR 数字滤波器？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [35], "expected_terms": ["butter"]},
-  {"question": "哪些窗函数可以用于窗函数法设计 FIR 滤波器？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [35], "expected_terms": ["blackman"]}
+  {"question": "哪些窗函数可以用于窗函数法设计 FIR 滤波器？", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [35], "expected_terms": ["blackman"]},
+
+  {"question": "模拟信号、时域离散信号和数字信号三者有什么区别？", "category": "definition", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [6], "expected_terms": ["模拟信号、时域离散信号、数字信号"]},
+  {"question": "什么是系统的线性和时不变性？", "category": "definition", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [6], "expected_terms": ["线性、时不变性"]},
+  {"question": "全通滤波器会怎样改变输入信号的幅度和相位？", "category": "definition", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [9], "expected_terms": ["输出幅度特性不变"]},
+  {"question": "双线性变换法设计 IIR 数字滤波器有什么优点？", "category": "definition", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [21], "expected_terms": ["消除了频谱混叠"]},
+
+  {"question": "采样周期 Ts 与信号最高截止频率 fh 应满足什么公式才能无失真恢复？", "category": "formula", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [35], "expected_terms": ["Ts <1/(2fh)"]},
+  {"question": "数字频率与模拟频率之间的换算公式是什么？", "category": "formula", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [17, 18], "expected_terms": ["数字频率和模拟频率"]},
+  {"question": "窗函数法中实际 FIR 单位脉冲响应 h(n) 如何由理想响应和窗函数表示？", "category": "formula", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [26], "expected_terms": ["h n w n"]},
+  {"question": "FIR 窗函数设计中过渡带宽度与窗长度 N 的关系是什么？", "category": "formula", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [26], "expected_terms": ["成反比"]},
+
+  {"question": "图1所示两序列卷积题位于哪一页？", "category": "chart", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [6], "expected_terms": ["图1"]},
+  {"question": "资料中的低频斜坡滤波器网络结构图如何通过 K 调节通带？", "category": "chart", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [34], "expected_terms": ["K>1"]},
+  {"question": "哪一页给出了产生无穷多个回声的滤波器网络结构图？", "category": "chart", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [34], "expected_terms": ["无穷个回声"]},
+  {"question": "DTMF 幅度谱图除了两个大峰值外还会出现什么？", "category": "chart", "expected_sources": ["《数字信号处理》网络课程试题 (2022版).pdf"], "expected_pages": [34], "expected_terms": ["幅度值较小的其它频率值"]}
 ]

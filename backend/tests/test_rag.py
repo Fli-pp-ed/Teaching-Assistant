@@ -61,6 +61,35 @@ def test_retrieval_finds_relevant_chinese_chunk():
     assert results[0].score > 0
 
 
+def test_reranker_rescores_a_larger_candidate_pool_before_truncating():
+    class KeywordReranker:
+        provider = "test"
+        model_name = "keyword"
+
+        def rerank(self, question, results, top_k):
+            ordered = sorted(
+                results,
+                key=lambda item: "正确答案" in item.chunk.text,
+                reverse=True,
+            )
+            return ordered[:top_k]
+
+    rag = CourseRAG(reranker=KeywordReranker(), rerank_candidates=3)
+    rag.index(
+        [
+            Chunk("1", "lesson.txt", 1, "监督学习使用带标签的数据。"),
+            Chunk("2", "lesson.txt", 2, "监督学习问题的补充背景。"),
+            Chunk("3", "lesson.txt", 3, "监督学习的正确答案位于这里。"),
+        ]
+    )
+
+    results = rag.search("监督学习", top_k=1)
+
+    assert results[0].chunk.page == 3
+    assert results[0].chunk.metadata["retrieval_score"]
+    assert rag.reranker_provider == "test"
+
+
 def test_llamaindex_sentence_splitter_preserves_page_metadata():
     pages = load_document(Path(__file__).parent / "fixtures" / "sample.txt")
     rag = CourseRAG(chunk_size=24, chunk_overlap=6)
